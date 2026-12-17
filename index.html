@@ -450,6 +450,247 @@
     // 4. APPLICATION STATE & LOCALSTORAGE PERSISTENCE
     // ============================================================================
     const STORAGE_KEY = 'ARENA_BELAJAR_KELAS4_V1';
+    const SESSION_KEY = 'ARENA_BELAJAR_KELAS4_SESSION_V1';
+
+    function savePersistentSession(payload) {
+      try {
+        localStorage.setItem(SESSION_KEY, JSON.stringify({
+          role: payload.role,
+          username: payload.username,
+          password: payload.password,
+          studentId: payload.studentId || null,
+          savedAt: Date.now()
+        }));
+      } catch (e) {}
+    }
+
+    function clearPersistentSession() {
+      try {
+        localStorage.removeItem(SESSION_KEY);
+      } catch (e) {}
+    }
+
+    function restorePersistentSession() {
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        if (!raw) return false;
+        const saved = JSON.parse(raw);
+        if (!saved || !saved.role) return false;
+
+        const s = AppState.data.settings;
+        if (saved.role === 'teacher') {
+          if (
+            String(saved.username || '').toLowerCase() === String(s.teacherUsername || '').toLowerCase() &&
+            String(saved.password || '') === String(s.teacherPin || '')
+          ) {
+            AppState.session.role = 'teacher';
+            AppState.session.teacherTab = 'missions';
+            return true;
+          }
+          clearPersistentSession();
+          return false;
+        }
+
+        if (saved.role === 'student') {
+          const matched = AppState.data.students.find(stu =>
+            (stu.id === saved.studentId || String(stu.nisn || '').trim().toLowerCase() === String(saved.username || '').trim().toLowerCase()) &&
+            String(stu.password || '') === String(saved.password || '')
+          );
+          if (matched) {
+            AppState.session.role = 'student';
+            AppState.session.studentId = matched.id;
+            AppState.session.studentTab = 'missions';
+            AppState.session.activeQuiz = null;
+            return true;
+          }
+          clearPersistentSession();
+          return false;
+        }
+      } catch (e) {
+        clearPersistentSession();
+      }
+      return false;
+    }
+
+
+    const CLOUD_DB_KEY = 'ARENA_BELAJAR_KELAS4_CLOUD_URL_V1';
+    let _cloudPushTimer = null;
+    let _cloudSyncing = false;
+    let _cloudStatusText = '';
+
+    function normalizeCloudUrl(raw) {
+      let u = String(raw || '').trim();
+      if (!u) return '';
+      if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+      u = u.replace(/\.json(\?.*)?$/i, '').replace(/\/+$/, '');
+      return u;
+    }
+
+    function getCloudDbUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const fromUrl = normalizeCloudUrl(params.get('db'));
+        if (fromUrl) {
+          localStorage.setItem(CLOUD_DB_KEY, fromUrl);
+          return fromUrl;
+        }
+        return normalizeCloudUrl(localStorage.getItem(CLOUD_DB_KEY) || '');
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function setCloudDbUrl(raw) {
+      const clean = normalizeCloudUrl(raw);
+      try {
+        if (clean) localStorage.setItem(CLOUD_DB_KEY, clean);
+        else localStorage.removeItem(CLOUD_DB_KEY);
+      } catch (e) {}
+      return clean;
+    }
+
+    async function syncPullFromCloud(silent = false) {
+      const base = getCloudDbUrl();
+      if (!base) return false;
+      try {
+        _cloudSyncing = true;
+        const res = await fetch(`${base}/arena_kelas4_data.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const cloudData = await res.json();
+        if (cloudData && typeof cloudData === 'object' && cloudData.settings && Array.isArray(cloudData.students)) {
+          AppState.data = {
+            settings: Object.assign({}, AppState.data.settings, cloudData.settings),
+            students: cloudData.students,
+            questions: Array.isArray(cloudData.questions) ? cloudData.questions : AppState.data.questions,
+            missions: Array.isArray(cloudData.missions) ? cloudData.missions : AppState.data.missions,
+            results: Array.isArray(cloudData.results) ? cloudData.results : []
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(AppState.data));
+          _cloudStatusText = 'Terhubung & tersinkronisasi';
+          if (!silent) showToast('Data akun, misi, dan nilai berhasil disinkronkan dari Cloud!', 'success');
+          return true;
+        }
+        _cloudStatusText = 'Database cloud kosong (siap diisi)';
+        if (!silent) showToast('Cloud kosong. Klik "Unggah Data ke Cloud" untuk mengirim data saat ini.', 'info');
+        return false;
+      } catch (e) {
+        _cloudStatusText = 'Gagal terhubung ke Cloud';
+        if (!silent) showToast('Gagal terhubung ke server Cloud. Periksa URL database & koneksi internet.', 'error');
+        return false;
+      } finally {
+        _cloudSyncing = false;
+      }
+    }
+
+    async function syncPushToCloud(silent = false) {
+      const base = getCloudDbUrl();
+      if (!base) return false;
+      try {
+        _cloudSyncing = true;
+        const payload = Object.assign({}, AppState.data, { updatedAt: Date.now() });
+        const res = await fetch(`${base}/arena_kelas4_data.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        _cloudStatusText = 'Data tersimpan di Cloud';
+        if (!silent) showToast('Seluruh data berhasil diunggah ke Cloud! Sekarang bisa login dari perangkat mana pun.', 'success');
+        return true;
+      } catch (e) {
+        _cloudStatusText = 'Gagal mengunggah ke Cloud';
+        if (!silent) showToast('Gagal mengunggah ke Cloud. Pastikan aturan database mengizinkan read/write & URL benar.', 'error');
+        return false;
+      } finally {
+        _cloudSyncing = false;
+      }
+    }
+
+    function scheduleCloudPush() {
+      if (!getCloudDbUrl()) return;
+      clearTimeout(_cloudPushTimer);
+      _cloudPushTimer = setTimeout(() => {
+        syncPushToCloud(true);
+      }, 1200);
+    }
+
+    async function connectCloudFromSettings() {
+      SoundFX.click();
+      const input = document.getElementById('set-cloud-url');
+      const url = setCloudDbUrl(input?.value || '');
+      if (!url) {
+        showToast('Masukkan URL Firebase Realtime Database terlebih dahulu.', 'error');
+        return;
+      }
+      showToast('Menghubungkan ke server Cloud...', 'info');
+      const pushed = await syncPushToCloud(false);
+      if (pushed) renderApp();
+    }
+
+    async function pullCloudFromSettings() {
+      SoundFX.click();
+      if (!getCloudDbUrl()) {
+        showToast('URL Cloud belum diatur.', 'error');
+        return;
+      }
+      const ok = await syncPullFromCloud(false);
+      if (ok) renderApp();
+    }
+
+    function disconnectCloudFromSettings() {
+      SoundFX.click();
+      setCloudDbUrl('');
+      _cloudStatusText = '';
+      showToast('Sinkronisasi Cloud diputus. Aplikasi kembali ke mode lokal perangkat.', 'info');
+      renderApp();
+    }
+
+    function copyMultiDeviceLoginLink() {
+      SoundFX.click();
+      const link = getCleanAppUrl();
+      if (!link) {
+        showToast('Buka aplikasi dari link GitHub Pages / HTTPS terlebih dahulu untuk menyalin tautan.', 'error');
+        return;
+      }
+      copyTextToClipboard(link, 'Link login semua perangkat berhasil disalin!');
+    }
+
+    function exportBackupJson() {
+      SoundFX.click();
+      try {
+        const blob = new Blob([JSON.stringify(AppState.data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Backup_Arena_Kelas4_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('File backup .JSON berhasil diunduh!', 'success');
+      } catch (e) {
+        showToast('Gagal membuat file backup.', 'error');
+      }
+    }
+
+    function importBackupJson(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || !parsed.settings || !Array.isArray(parsed.students)) {
+            throw new Error('Format tidak sesuai');
+          }
+          AppState.data = parsed;
+          AppState.save();
+          showToast('Data backup .JSON berhasil dipulihkan!', 'success');
+          renderApp();
+        } catch (err) {
+          showToast('File JSON tidak valid atau rusak.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
 
     const AppState = {
       session: {
@@ -533,6 +774,7 @@
       save() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
+          scheduleCloudPush();
         } catch (e) {
           showToast('Penyimpanan penuh. Coba hapus sebagian riwayat atau gunakan foto lebih kecil.', 'error');
         }
@@ -622,7 +864,9 @@
     function getCleanAppUrl() {
       try {
         if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
-          return window.location.origin + window.location.pathname;
+          const base = window.location.origin + window.location.pathname;
+          const db = getCloudDbUrl();
+          return db ? `${base}?db=${encodeURIComponent(db)}` : base;
         }
       } catch (e) {}
       return '';
@@ -750,6 +994,10 @@
               <p class="text-xs sm:text-sm font-bold text-slate-600">
                 ${escapeHtml(s.schoolName)} • Portal Misi PR Digital & Rank Arena
               </p>
+              ${getCloudDbUrl()
+                ? `<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 text-[11px] font-extrabold"><span>☁️</span><span>Online Multi-Perangkat Aktif</span></div>`
+                : `<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 border border-slate-300 text-slate-700 text-[11px] font-bold"><span>📱</span><span>Mode Lokal Perangkat (Hubungkan Cloud di Portal Guru)</span></div>`
+              }
             </div>
 
             <form onsubmit="handleUnifiedLogin(event)" class="card-game p-5 sm:p-7 space-y-4 shadow-lg">
@@ -775,6 +1023,11 @@
                 </div>
               </div>
 
+              <label class="flex items-center gap-2.5 px-1 cursor-pointer select-none">
+                <input id="login-remember" type="checkbox" checked class="w-4 h-4 accent-blue-700 rounded cursor-pointer" />
+                <span class="text-xs font-bold text-slate-700">Ingat saya (otomatis masuk ke akun ini)</span>
+              </label>
+
               <button type="submit" class="btn-3d w-full py-3.5 rounded-2xl bg-blue-700 border-blue-950 text-white font-extrabold text-sm sm:text-base cursor-pointer shadow-md">
                 🚀 Masuk Sekarang
               </button>
@@ -795,16 +1048,26 @@
       if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
     }
 
-    function handleUnifiedLogin(event) {
+    async function handleUnifiedLogin(event) {
       if (event) event.preventDefault();
       SoundFX.init();
+      if (getCloudDbUrl()) {
+        await syncPullFromCloud(true);
+      }
       const rawUser = (document.getElementById('login-username')?.value || '').trim().toLowerCase();
       const rawPass = (document.getElementById('login-password')?.value || '').trim();
       const s = AppState.data.settings;
 
+      const rememberMe = document.getElementById('login-remember')?.checked !== false;
+
       if (rawUser === s.teacherUsername.toLowerCase() && rawPass === s.teacherPin) {
         AppState.session.role = 'teacher';
         AppState.session.teacherTab = 'missions';
+        if (rememberMe) {
+          savePersistentSession({ role: 'teacher', username: s.teacherUsername, password: s.teacherPin });
+        } else {
+          clearPersistentSession();
+        }
         SoundFX.victory();
         showToast(`Selamat datang di Portal Guru, ${s.teacherName}!`, 'success');
         renderApp();
@@ -821,6 +1084,16 @@
         AppState.session.studentId = matchedStudent.id;
         AppState.session.studentTab = 'missions';
         AppState.session.activeQuiz = null;
+        if (rememberMe) {
+          savePersistentSession({
+            role: 'student',
+            username: matchedStudent.nisn || matchedStudent.username,
+            password: matchedStudent.password,
+            studentId: matchedStudent.id
+          });
+        } else {
+          clearPersistentSession();
+        }
         SoundFX.victory();
         showToast(`Semangat belajar, ${matchedStudent.name}!`, 'success');
         renderApp();
@@ -833,6 +1106,7 @@
 
     function logoutAccount() {
       SoundFX.click();
+      clearPersistentSession();
       AppState.session.role = null;
       AppState.session.studentId = null;
       AppState.session.activeQuiz = null;
@@ -2306,6 +2580,62 @@
               💾 Simpan Pengaturan
             </button>
 
+            <!-- Sinkronisasi Cloud Multi-Perangkat (Firebase REST API) -->
+            <div class="pt-3 border-t-2 border-slate-100 space-y-2.5">
+              <div class="p-3.5 rounded-2xl bg-sky-50 border-2 border-sky-200 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="text-xs font-extrabold text-sky-950">☁️ Login Semua Perangkat (Cloud)</div>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${getCloudDbUrl() ? 'bg-emerald-600 text-white' : 'bg-slate-300 text-slate-800'}">
+                    ${getCloudDbUrl() ? 'AKTIF' : 'LOKAL'}
+                  </span>
+                </div>
+                <p class="text-[11px] font-semibold text-sky-900 leading-relaxed">
+                  Tempel URL <b>Firebase Realtime Database</b> agar guru & siswa bisa login dari HP/laptop mana pun dengan username/NISN & password masing-masing.
+                </p>
+                <input id="set-cloud-url" type="url" value="${escapeHtml(getCloudDbUrl())}"
+                  placeholder="https://nama-project-default-rtdb.asia-southeast1.firebasedatabase.app"
+                  class="w-full px-3 py-2 rounded-xl border-2 border-sky-300 bg-white text-[11px] font-bold text-slate-900 outline-none focus:border-blue-600" />
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" onclick="connectCloudFromSettings()"
+                    class="btn-3d py-2 px-2 rounded-xl bg-sky-700 border-sky-950 text-white text-[11px] font-extrabold cursor-pointer">
+                    ☁️ Hubungkan & Unggah
+                  </button>
+                  <button type="button" onclick="pullCloudFromSettings()"
+                    class="btn-3d py-2 px-2 rounded-xl bg-emerald-700 border-emerald-950 text-white text-[11px] font-extrabold cursor-pointer">
+                    🔄 Tarik dari Cloud
+                  </button>
+                </div>
+                ${getCloudDbUrl() ? `
+                  <div class="flex gap-2">
+                    <button type="button" onclick="copyMultiDeviceLoginLink()"
+                      class="btn-3d flex-1 py-2 px-2 rounded-xl bg-amber-400 border-amber-700 text-slate-950 text-[11px] font-extrabold cursor-pointer">
+                      🔗 Salin Link Login WA
+                    </button>
+                    <button type="button" onclick="disconnectCloudFromSettings()"
+                      class="btn-3d py-2 px-3 rounded-xl bg-rose-100 border-rose-300 text-rose-800 text-[11px] font-extrabold cursor-pointer">
+                      Putus
+                    </button>
+                  </div>
+                ` : ''}
+                ${_cloudStatusText ? `<div class="text-[10px] font-bold text-sky-800">Status: ${escapeHtml(_cloudStatusText)}</div>` : ''}
+              </div>
+
+              <!-- Backup & Restore JSON -->
+              <div class="p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 space-y-2">
+                <div class="text-xs font-extrabold text-slate-800">🗄️ Cadangan Data (.JSON)</div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" onclick="exportBackupJson()"
+                    class="btn-3d py-2 px-2 rounded-xl bg-slate-800 border-slate-950 text-white text-[11px] font-extrabold cursor-pointer">
+                    ⬇️ Backup .JSON
+                  </button>
+                  <label class="btn-3d py-2 px-2 rounded-xl bg-white border-slate-400 text-slate-900 text-[11px] font-extrabold cursor-pointer text-center">
+                    ⬆️ Pulihkan .JSON
+                    <input type="file" accept=".json,application/json" onchange="importBackupJson(event)" class="hidden" />
+                  </label>
+                </div>
+              </div>
+            </div>
+
             <!-- Panduan & Ekspor Aplikasi untuk HP Siswa (PWA / APK) -->
             <div class="pt-3 border-t-2 border-slate-100 space-y-2.5">
               <div class="p-3.5 rounded-2xl bg-emerald-50 border-2 border-emerald-200 space-y-2">
@@ -2594,10 +2924,18 @@
       }
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       initPwaManifest();
       AppState.load();
+      restorePersistentSession();
       renderApp();
+      if (getCloudDbUrl()) {
+        const synced = await syncPullFromCloud(true);
+        if (synced) {
+          restorePersistentSession();
+          renderApp();
+        }
+      }
     });
   </script>
 
