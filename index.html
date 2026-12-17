@@ -2718,6 +2718,108 @@
               </div>
             </div>
           </div>
+
+          <!-- Kolom Kanan: Kelola Siswa (Input Manual, Import Massal + Template, Daftar Siswa) -->
+          <div class="lg:col-span-7 space-y-4">
+            <!-- 1. Input Siswa Secara Manual -->
+            <div class="card-game p-5 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="text-lg font-bold text-slate-900">👤 Tambah Siswa Manual</h2>
+                <span class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 text-[11px] font-extrabold">
+                  Total: ${AppState.data.students.length} siswa
+                </span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div>
+                  <label class="block text-xs font-extrabold text-slate-700 mb-1">NISN (Username)</label>
+                  <input id="add-stu-nisn" type="text" placeholder="Contoh: 0151234010"
+                    class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 text-xs font-bold outline-none focus:border-blue-600" />
+                </div>
+                <div>
+                  <label class="block text-xs font-extrabold text-slate-700 mb-1">Nama Lengkap</label>
+                  <input id="add-stu-name" type="text" placeholder="Contoh: Aisyah Putri"
+                    class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 text-xs font-bold outline-none focus:border-blue-600" />
+                </div>
+                <div>
+                  <label class="block text-xs font-extrabold text-slate-700 mb-1">Password Login</label>
+                  <input id="add-stu-pass" type="text" placeholder="Bawaan: 123"
+                    class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 text-xs font-bold outline-none focus:border-blue-600" />
+                </div>
+              </div>
+              <button type="button" onclick="addNewStudentAccount()"
+                class="btn-3d w-full sm:w-auto px-5 py-2.5 rounded-xl bg-blue-700 border-blue-950 text-white text-xs font-extrabold cursor-pointer">
+                ➕ Tambah Siswa
+              </button>
+            </div>
+
+            <!-- 2. Import Siswa Massal + Template -->
+            <div class="card-game p-5 space-y-3">
+              <div>
+                <h2 class="text-lg font-bold text-slate-900">📥 Import Siswa Massal (CSV / Excel)</h2>
+                <p class="text-[11px] font-semibold text-slate-600 mt-0.5">
+                  Format kolom: <b>nisn;nama_siswa;password</b> (mendukung pemisah titik koma <b>;</b>, koma <b>,</b>, atau langsung tempel dari Excel/Spreadsheet).
+                </p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <button type="button" onclick="downloadStudentTemplateCSV()"
+                  class="btn-3d py-2.5 px-3 rounded-xl bg-emerald-700 border-emerald-950 text-white text-xs font-extrabold cursor-pointer">
+                  ⬇️ Unduh Template .CSV
+                </button>
+                <button type="button" onclick="copyStudentTemplateText()"
+                  class="btn-3d py-2.5 px-3 rounded-xl bg-amber-400 border-amber-700 text-slate-950 text-xs font-extrabold cursor-pointer">
+                  📋 Salin Format
+                </button>
+                <label class="btn-3d py-2.5 px-3 rounded-xl bg-sky-700 border-sky-950 text-white text-xs font-extrabold cursor-pointer text-center">
+                  📂 Upload File .CSV
+                  <input type="file" accept=".csv,.txt,text/csv,text/plain" onchange="handleImportStudentsFile(event)" class="hidden" />
+                </label>
+              </div>
+              <div class="space-y-2 pt-1">
+                <label class="block text-xs font-extrabold text-slate-700">Atau Tempel Data Siswa Langsung di Sini:</label>
+                <textarea id="stu-import-text" rows="4"
+                  placeholder="nisn;nama_siswa;password&#10;0151234010;Aisyah Putri;123&#10;0151234011;Farhan Hakim;123"
+                  class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 text-xs font-mono font-bold outline-none focus:border-blue-600"></textarea>
+                <button type="button" onclick="importStudentsFromTextarea()"
+                  class="btn-3d w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-900 border-slate-950 text-white text-xs font-extrabold cursor-pointer">
+                  📥 Impor dari Teks
+                </button>
+              </div>
+            </div>
+
+            <!-- 3. Daftar Siswa Kelas 4 Terdaftar -->
+            <div class="card-game p-5 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="text-lg font-bold text-slate-900">📋 Daftar Akun Siswa (${AppState.data.students.length})</h2>
+                <span class="text-[11px] font-bold text-slate-500">Login memakai NISN & Password</span>
+              </div>
+              ${AppState.data.students.length === 0 ? `
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs font-bold text-slate-500">
+                  Belum ada data siswa. Silakan tambah manual atau impor menggunakan template CSV.
+                </div>
+              ` : `
+                <div class="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+                  ${AppState.data.students.map((stu, idx) => `
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="text-[11px] font-extrabold text-slate-400 w-5 text-center shrink-0">${idx + 1}</span>
+                        ${renderStudentAvatarHtml(stu, 'w-9 h-9')}
+                        <div class="min-w-0">
+                          <div class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${escapeHtml(stu.name)}</div>
+                          <div class="text-[11px] font-bold text-slate-600 truncate">
+                            NISN: <span class="text-blue-700">${escapeHtml(stu.nisn || stu.username)}</span> • Pass: <span class="text-emerald-700">${escapeHtml(stu.password)}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <button type="button" onclick="deleteStudentAccount('${stu.id}')"
+                        class="px-2.5 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-extrabold cursor-pointer shrink-0" title="Hapus Siswa">
+                        🗑️
+                      </button>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          </div>
         </div>
       `;
     }
