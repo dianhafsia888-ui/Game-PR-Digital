@@ -1,0 +1,3495 @@
+<!DOCTYPE html>
+<html lang="id"><head><script data-bard-client-injected="true">
+  document.addEventListener('input', (event) => {
+    if (event.target && (event.target.isContentEditable || event.target.hasAttribute('contenteditable'))) {
+      const clonedDoc = document.cloneNode(true);
+      const injectedScripts = clonedDoc.querySelectorAll('[data-bard-client-injected="true"]');
+      injectedScripts.forEach(el => el.remove());
+      window.parent.postMessage({
+        type: 'inlineEdit',
+        html: '<!DOCTYPE html>\n' + clonedDoc.documentElement.outerHTML
+      }, '*');
+    }
+  });
+</script><script data-bard-client-injected="true">(function(){'use strict';window.addEventListener("message",a=>{a.data&&a.data.type==="SUPPLEMENTAL_DATA_UPDATE"&&window.dispatchEvent(new CustomEvent("supplementaldataupdate",{detail:a.data.data}))});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const SCROLL_KEYS = new Set([
+    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+    ' ', 'Spacebar', 'PageUp', 'PageDown', 'Home', 'End',
+  ]);
+  const HORIZONTAL_KEYS = new Set(['ArrowLeft', 'ArrowRight']);
+
+  function isTextEntryTarget(target) {
+    if (!target) return false;
+    const tagName = target.tagName;
+    return tagName === 'INPUT' || tagName === 'TEXTAREA' ||
+        tagName === 'SELECT' || target.isContentEditable === true;
+  }
+
+  // An element absorbs the key only if it both overflows on the axis being
+  // scrolled and is configured to scroll on that axis. The cheap dimension
+  // test runs first because getComputedStyle forces a style recalc, and this
+  // runs on every keypress. Each axis is read from its own longhand: the
+  // 'overflow' shorthand serializes as two values when the axes differ, which
+  // is the common 'overflow-x: hidden; overflow-y: auto' pane.
+  function canScroll(node, horizontal) {
+    const overflows = horizontal ? node.scrollWidth > node.clientWidth
+                                 : node.scrollHeight > node.clientHeight;
+    if (!overflows) return false;
+    const style = window.getComputedStyle(node);
+    const overflow = horizontal ? style.overflowX : style.overflowY;
+    return overflow === 'auto' || overflow === 'scroll';
+  }
+
+  // Walks up from the event target so nested scrollers keep their behavior.
+  // <body> is included because pages that pin the root height make it the
+  // scroll container.
+  function hasScrollableAncestor(target, horizontal) {
+    let node = target;
+    while (node && node !== document.documentElement) {
+      if (canScroll(node, horizontal)) return true;
+      node = node.parentElement;
+    }
+    return false;
+  }
+
+  function rootCanScroll(horizontal) {
+    const scroller = document.scrollingElement || document.documentElement;
+    if (!scroller) return false;
+    // Tolerate a pixel of rounding so subpixel layouts do not look scrollable.
+    return horizontal ? scroller.scrollWidth > window.innerWidth + 1
+                      : scroller.scrollHeight > window.innerHeight + 1;
+  }
+
+  window.addEventListener('keydown', function(event) {
+    if (!SCROLL_KEYS.has(event.key)) return;
+    if (event.defaultPrevented) return;
+    // Alt and Meta turn arrows into browser history navigation, and Ctrl is
+    // reserved for shortcuts, so none of them are scroll intent.
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
+
+    const target = event.target;
+    if (isTextEntryTarget(target)) return;
+
+    // Anything that can still absorb the scroll gets to keep it.
+    const horizontal = HORIZONTAL_KEYS.has(event.key);
+    if (rootCanScroll(horizontal)) return;
+    if (hasScrollableAncestor(target, horizontal)) return;
+
+    event.preventDefault();
+  }, {capture: true, passive: false});
+})();</script><script data-bard-client-injected="true">
+let realOriginalGetUserMedia = null;
+if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+  realOriginalGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+}
+
+(function() {
+  if (navigator.mediaDevices && navigator.mediaDevices.__proto__) {
+    try {
+      Object.defineProperty(navigator.mediaDevices.__proto__, 'getUserMedia', {
+        get: function() {
+          return undefined; // Or throw an error
+        },
+        configurable: false
+      });
+    } catch (error) {
+      console.error("Error defining prototype getter:", error);
+    }
+  }
+})();
+
+(function() {
+  const pendingMediaResolvers = {};
+  let nextMediaPromiseId = 0;
+
+  function requestMediaPermissions(constraints) {
+    const mediaPromiseId = nextMediaPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingMediaResolvers[mediaPromiseId] = (granted) => {
+        delete pendingMediaResolvers[mediaPromiseId];
+        resolve(granted);
+      };
+    });
+
+    window.parent.postMessage({
+      type: 'requestMediaPermission',
+      constraints: constraints,
+      promiseId: mediaPromiseId,
+    }, '*');
+
+    return promise;
+  }
+
+  let originalGetUserMedia = realOriginalGetUserMedia;
+
+  function interceptGetUserMedia() {
+    if (navigator.mediaDevices) {
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+        value: function(constraints) {
+          return requestMediaPermissions(constraints).then((granted) => {
+            if (granted) {
+              if (originalGetUserMedia) {
+                return originalGetUserMedia(constraints);
+              } else {
+                throw new Error("Original getUserMedia not available.");
+              }
+            } else {
+              throw new DOMException('Permission denied', 'NotAllowedError');
+            }
+          });
+        },
+        writable: false,
+        configurable: false
+      });
+    }
+  }
+
+  interceptGetUserMedia();
+
+  const observer = new MutationObserver(function(mutationsList, observer) {
+    for (const mutation of mutationsList) {
+      if (mutation.type === 'reconfigured' && mutation.name === 'getUserMedia' && mutation.object === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'attributes' && mutation.attributeName === 'getUserMedia' && mutation.target === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'childList' && mutation.addedNodes) {
+        mutation.addedNodes.forEach(node => {
+          if (node === navigator.mediaDevices) {
+            interceptGetUserMedia();
+          }
+        });
+      }
+    }
+  });
+
+  function interceptSpeechRecognition() {
+    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+      return;
+    }
+
+    const OriginalSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    const SpeechRecognitionWrapper = function(...args) {
+      const recognizer = new OriginalSpeechRecognition(...args);
+      const originalStart = recognizer.start.bind(recognizer);
+
+      recognizer.start = function() {
+        requestMediaPermissions({ audio: true }).then(granted => {
+          if (granted) {
+            originalStart();
+          } else {
+            const errorEvent = new SpeechRecognitionErrorEvent('error');
+            errorEvent.error = 'not-allowed'; // This is the standard error for permission denial.
+            recognizer.dispatchEvent(errorEvent);
+          }
+        });
+      };
+
+      return recognizer;
+    };
+
+    SpeechRecognitionWrapper.prototype = OriginalSpeechRecognition.prototype;
+    SpeechRecognitionWrapper.prototype.constructor = SpeechRecognitionWrapper;
+
+    if (window.SpeechRecognition) {
+      window.SpeechRecognition = SpeechRecognitionWrapper;
+    }
+    if (window.webkitSpeechRecognition) {
+      window.webkitSpeechRecognition = SpeechRecognitionWrapper;
+    }
+  }
+
+  interceptSpeechRecognition();
+
+  window.addEventListener('message', function(event) {
+    if (event.data) {
+      if (event.data.type === 'resolveMediaPermission') {
+        const { promiseId, granted } = event.data;
+        if (pendingMediaResolvers[promiseId]) {
+          pendingMediaResolvers[promiseId](granted);
+        }
+      }
+    }
+  });
+
+})();</script><script ws-interception-config="{&quot;parentOrigin&quot;:&quot;https://gemini.google.com&quot;,&quot;proxiedDomains&quot;:[]}" data-bard-client-injected="true">(function(){'use strict';var u=typeof Object.defineProperties=="function"?Object.defineProperty:function(b,d,e){if(b==Array.prototype||b==Object.prototype)return b;b[d]=e.value;return b};function v(b){b=["object"==typeof globalThis&&globalThis,b,"object"==typeof window&&window,"object"==typeof self&&self,"object"==typeof global&&global];for(var d=0;d<b.length;++d){var e=b[d];if(e&&e.Math==Math)return e}throw Error("Cannot find global object");}var w=v(this);
+function y(b,d){if(d)a:{var e=w;b=b.split(".");for(var h=0;h<b.length-1;h++){var k=b[h];if(!(k in e))break a;e=e[k]}b=b[b.length-1];h=e[b];d=d(h);d!=h&&d!=null&&u(e,b,{configurable:!0,writable:!0,value:d})}}function z(b){function d(h){return b.next(h)}function e(h){return b.throw(h)}return new Promise(function(h,k){function m(n){n.done?h(n.value):Promise.resolve(n.value).then(d,e).then(m,k)}m(b.next())})}y("globalThis",function(b){return b||w});/*
+
+ Copyright The Closure Library Authors.
+ SPDX-License-Identifier: Apache-2.0
+*/
+function A(b,d){function e(){}e.prototype=d.prototype;b.i=d.prototype;b.prototype=new e;b.prototype.constructor=b;b.h=function(h,k,m){for(var n=Array(arguments.length-2),p=2;p<arguments.length;p++)n[p-2]=arguments[p];return d.prototype[k].apply(h,n)}};function B(b,d,e="*"){function h(a){if(typeof a==="string")return F.encode(a).buffer;if(a instanceof ArrayBuffer)return a.slice(0);if(ArrayBuffer.isView(a))return a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);throw Error("Invalid data type");}function k(a){a=h(a);var f={type:"send",data:new Uint8Array(a)},g;(g=r)==null||g.postMessage(f,[a])}function m(){if(!r)throw Error("Data port not captured yet.");r.onmessage=a=>{if(a.data.type==="message"){a=new MessageEvent("message",{data:G.decode(a.data.data)});
+let f;(f=c.onmessage)==null||f.call(c,a);c.dispatchEvent(a)}}}function n(){if(!t)throw Error("Control port not captured yet.");t.onmessage=a=>{switch(a.data.type){case "open":l=1;var f=new Event("open"),g;(g=c.onopen)==null||g.call(c,f);c.dispatchEvent(f);q.forEach(H=>{k(H)});q=[];break;case "close":g=a.data;l=3;g=new CloseEvent("close",{code:g.code,reason:g.reason,wasClean:g.wasClean});(f=c.onclose)==null||f.call(c,g);c.dispatchEvent(g);break;case "error":l=3;f=new Event("error");let x;(x=c.onerror)==
+null||x.call(c,f);c.dispatchEvent(f)}}}function p(a){return z(function*(){var f=new MessageChannel;t=f.port1;var g=new MessageChannel;r=g.port1;n();m();window.parent.postMessage({type:"websocket_open",portOrdering:["control","data"],url:b,protocols:a||[],connectionId:I},e,[f.port2,g.port2])}())}var c=Reflect.construct(EventTarget,[],new.target);c.CONNECTING=0;c.OPEN=1;c.CLOSING=2;c.CLOSED=3;c.url=b;c.binaryType="arraybuffer";c.protocol="";c.extensions="";var l=0,t=null,r=null,q=[],F=new TextEncoder,
+G=new TextDecoder;c.onopen=null;c.onmessage=null;c.onclose=null;c.onerror=null;Object.defineProperty(c,"readyState",{get:()=>l,enumerable:!0,configurable:!0});Object.defineProperty(c,"bufferedAmount",{get:()=>{var a=0;q.forEach(f=>{a+=typeof f==="string"?f.length:f.byteLength});return a},enumerable:!0,configurable:!0});var I=function(){var a;return((a=globalThis.crypto)==null?0:a.randomUUID)?globalThis.crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,f=>{var g=Math.random()*
+16|0;return(f==="x"?g:g&3|8).toString(16)})}();c.send=a=>{if(l===1)a instanceof Blob?a.arrayBuffer().then(f=>{k(f)}):k(a);else if(l===0)if(typeof a==="string")q.push(a);else if(a instanceof ArrayBuffer||ArrayBuffer.isView(a))q.push(h(a));else throw Error("Sending Blob is not supported before the connection is open.");else console.debug("WebSocket send called in CLOSING or CLOSED state; ignored.")};c.close=(a=1E3,f="")=>{if(l!==2&&l!==3){l=2;a={type:"close",code:a,reason:f,wasClean:a===1E3};var g;
+(g=t)==null||g.postMessage(a)}};Promise.resolve().then(()=>p(d));return c}A(B,EventTarget);var C=document.currentScript,D=C==null?void 0:C.getAttribute("ws-interception-config");if(!D)throw Error("WebSocket Interceptor: Missing ws-interception-config attribute in the script tag.");var E=JSON.parse(D);if(!E.parentOrigin||typeof E.parentOrigin!=="string")throw Error("WebSocket Interceptor: Invalid parentOrigin in ws-interception-config");
+(function(b){var d=Object.getOwnPropertyDescriptor(window,"WebSocket");if(!d||d.writable||d.configurable)d=Object.assign(function(e,h){try{let k=(new URL(e)).hostname;if(b.proxiedDomains.some(m=>k===m||k.endsWith(`.${m}`)))return new B(e,h,b.parentOrigin)}catch(k){throw window.parent.postMessage({type:"websocket_blocked",url:e,reason:"blocked_invalid_url"},b.parentOrigin),new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");}window.parent.postMessage({type:"websocket_blocked",
+url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");},{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}),Object.defineProperty(window,"WebSocket",{value:d,writable:!1,configurable:!1})})({proxiedDomains:E.proxiedDomains||[],parentOrigin:E.parentOrigin});}).call(this);
+</script><script data-bard-client-injected="true">((function(modelInformation) {
+  const originalFetch = window.fetch;
+  // TODO: b/421908508 - Move these out of the script and match all generative AI model calls.
+  let googleLlmBaseApiUrls = [
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':streamGenerateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageEditModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageTransformModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.ttsModelName + ':generateContent',
+  ];
+  modelInformation.deprecatedTextModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+    );
+  });
+  modelInformation.deprecatedImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predict',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predictLongRunning',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedGenerateImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedImageTransformModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+
+  const pendingFetchResolvers = {};
+  let nextPromiseId = 0;
+
+  function handleStringInput(input, optionsArgument) {
+    const actualUrl = input;
+    const fetchCallArgs = [actualUrl, optionsArgument];
+    const effectiveOptions = optionsArgument || {};
+    const bodyForApiKeyCheck = effectiveOptions.body;
+    const bodyForPostMessage = effectiveOptions.body;
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  function handleRequestInput(input, optionsArgument) {
+    const actualUrl = input.url;
+    const fetchCallArgs = [input, optionsArgument];
+    const effectiveOptions = { method: input.method, headers: new Headers(input.headers) };
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (optionsArgument) {
+      if (optionsArgument.method) effectiveOptions.method = optionsArgument.method;
+      if (optionsArgument.headers) effectiveOptions.headers = new Headers(optionsArgument.headers);
+      if ('body' in optionsArgument) {
+        bodyForApiKeyCheck = optionsArgument.body;
+        bodyForPostMessage = optionsArgument.body;
+      } else {
+        bodyForApiKeyCheck = undefined;
+        bodyForPostMessage = input.body;
+      }
+    } else {
+      bodyForApiKeyCheck = undefined;
+      bodyForPostMessage = input.body;
+    }
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  window.fetch = function(input, optionsArgument) {
+    let actualUrl;
+    let fetchCallArgs;
+    let effectiveOptions = {};
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (typeof input === 'string') {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleStringInput(input, optionsArgument));
+    } else if (input instanceof Request) {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleRequestInput(input, optionsArgument));
+    } else {
+      return originalFetch.apply(window, [input, optionsArgument]);
+    }
+
+    effectiveOptions.method = effectiveOptions.method || 'GET';
+    if (!effectiveOptions.headers) {
+      effectiveOptions.headers = new Headers();
+    }
+
+
+    if (typeof actualUrl === 'string' && googleLlmBaseApiUrls.some((url) => actualUrl.startsWith(url))) {
+      let apiKeyIsNull = true;
+
+      const regex = new RegExp("models/([^:]+)");
+      const modelNameMatch = actualUrl.match(regex);
+      const modelName = modelNameMatch ? modelNameMatch[1] : 'unspecified';
+
+
+      try {
+        const urlObject = new URL(actualUrl);  // Use URL object for robust parsing
+        const apiKeyParam = urlObject.searchParams.get('key');
+        if (apiKeyParam) {
+          apiKeyIsNull = false;
+        }
+      } catch (e) {
+        // Continue checks even if URL parsing fails
+      }
+
+      if (apiKeyIsNull && effectiveOptions.headers) {
+        const h = new Headers(effectiveOptions.headers);
+        const apiKeyHeaderValue = h.get('X-API-Key') || h.get('x-api-key');
+        if (apiKeyHeaderValue) {
+          apiKeyIsNull = false;
+          return originalFetch.apply(window, fetchCallArgs);
+        }
+      }
+
+      if (apiKeyIsNull && effectiveOptions.method && ['POST', 'PUT', 'PATCH'].includes(effectiveOptions.method.toUpperCase()) && typeof bodyForApiKeyCheck === 'string') {
+        try {
+          const bodyData = JSON.parse(bodyForApiKeyCheck);
+          if (bodyData && bodyData.apiKey) {
+            apiKeyIsNull = false;
+            return originalFetch.apply(window, fetchCallArgs);
+          }
+        } catch (e) {
+          // Ignore JSON parsing errors
+        }
+      }
+
+      if(apiKeyIsNull) {
+        const promiseId = nextPromiseId++;
+        const promise = new Promise((resolve) => {
+          pendingFetchResolvers[promiseId] = (resolvedResponse) => {
+            delete pendingFetchResolvers[promiseId];
+            resolve(resolvedResponse);
+          };
+        });
+
+        let serializedBodyForPostMessage;
+        if (typeof bodyForPostMessage === 'string' || bodyForPostMessage == null) {
+            serializedBodyForPostMessage = bodyForPostMessage;
+        } else if (bodyForPostMessage instanceof ReadableStream) {
+            serializedBodyForPostMessage = null;
+        } else {
+            try {
+                serializedBodyForPostMessage = JSON.stringify(bodyForPostMessage);
+            } catch (e) {
+                serializedBodyForPostMessage = null;
+            }
+        }
+
+        const messageOptions = {
+            method: effectiveOptions.method,
+            headers: Object.fromEntries(new Headers(effectiveOptions.headers).entries()),
+            body: serializedBodyForPostMessage
+        };
+
+        window.parent.postMessage({
+          type: 'requestFetch',
+          url: actualUrl,
+          modelName: modelName,
+          options: messageOptions,
+          promiseId: promiseId,
+        }, '*');
+
+        return promise;
+      }
+      return originalFetch.apply(window, fetchCallArgs);
+    }
+    return originalFetch.apply(window, fetchCallArgs);
+  };
+
+  window.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'resolveFetch') {
+      const { promiseId, response } = event.data;
+      if (pendingFetchResolvers[promiseId]) {
+        try {
+          const reconstructedResponse = new Response(response.body, {
+            status: response.status,
+            statusText: response.statusText,
+            headers: new Headers(response.headers),
+          });
+          pendingFetchResolvers[promiseId](reconstructedResponse);
+        } catch (error) {
+          pendingFetchResolvers[promiseId](new Response(null, { status: 500, statusText: "Interceptor Response Reconstruction Error" }));
+        }
+      }
+    }
+  });
+
+}))({"textModelName":"gemini-3.5-flash-lite","imageModelName":"imagen-4.0-generate-001","imageEditModelName":"gemini-3.1-flash-image","imageTransformModelName":"gemini-3-pro-image","videoModelName":"veo-2.0-generate-001","ttsModelName":"gemini-2.5-flash-preview-tts","deprecatedTextModelNames":["gemini-2.0-flash","gemini-2.5-flash","gemini-2.5-flash-preview-04-17","gemini-2.5-flash-preview-05-20","gemini-2.5-flash-preview-09-2025","gemini-3-flash-preview","gemini-3.8-flash"],"deprecatedImageModelNames":["imagen-3.0-generate-001","imagen-3.0-generate-002"],"deprecatedGenerateImageModelNames":["gemini-2.5-flash-image-preview","gemini-2.5-flash-image","gemini-3.1-flash-image-preview"],"deprecatedImageTransformModelNames":["gemini-3-pro-image-preview-11-2025"]})</script><script data-bard-client-injected="true">(function() {
+  const OVERLAY_SELECTOR =
+    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"]';
+
+  function isVisibleOverlay(element) {
+    if (element.closest('[hidden], [aria-hidden="true"], [inert]')) {
+      return false;
+    }
+    if (window.getComputedStyle(element).visibility === 'hidden') {
+      return false;
+    }
+    for (let cur = element; cur; cur = cur.parentElement) {
+      if (window.getComputedStyle(cur).display === 'none') {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function hasOpenOverlay() {
+    const candidates = document.querySelectorAll(OVERLAY_SELECTOR);
+    for (let i = 0; i < candidates.length; i++) {
+      if (isVisibleOverlay(candidates[i])) {
+        return true;
+      }
+    }
+    try {
+      if (document.querySelector('[popover]:popover-open')) {
+        return true;
+      }
+    } catch (e) {
+      // Ignore engines that do not support :popover-open.
+    }
+    return false;
+  }
+
+  function isNonEmptySearchInput(target) {
+    return (
+      Boolean(target) &&
+      target.tagName === 'INPUT' &&
+      typeof target.type === 'string' &&
+      target.type.toLowerCase() === 'search' &&
+      typeof target.value === 'string' &&
+      target.value.length > 0
+    );
+  }
+
+  function shouldIgnoreEscape(event) {
+    return (
+      event.key !== 'Escape' ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.isComposing ||
+      event.repeat ||
+      event.keyCode === 229 ||
+      isNonEmptySearchInput(event.target)
+    );
+  }
+
+  let shouldIgnoreCaptureState = false;
+
+  window.addEventListener(
+    'keydown',
+    function(event) {
+      if (event.key === 'Escape') {
+        shouldIgnoreCaptureState =
+          hasOpenOverlay() || isNonEmptySearchInput(event.target);
+      }
+    },
+    {capture: true},
+  );
+
+  window.addEventListener('keydown', function(event) {
+    if (
+      shouldIgnoreEscape(event) ||
+      event.defaultPrevented ||
+      shouldIgnoreCaptureState
+    ) {
+      return;
+    }
+    const wasBlockedOnCapture = shouldIgnoreCaptureState;
+    queueMicrotask(function() {
+      if (event.defaultPrevented || wasBlockedOnCapture) {
+        return;
+      }
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({'type': 'escapeKey'}, '*');
+      }
+    });
+  });
+})();</script><script data-bard-client-injected="true">(function() {
+  function normalizeSlug(str) {
+    try {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^p{L}p{N}s_-]/gu, '')
+        .replace(/s+/g, '-');
+    } catch (e) {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9s_-]/g, '')
+        .replace(/s+/g, '-');
+    }
+  }
+
+  function findTargetElement(hash) {
+    if (!hash || hash === '#') {
+      return null;
+    }
+    const rawId = hash.startsWith('#') ? hash.slice(1) : hash;
+    let decodedId = rawId;
+    try {
+      decodedId = decodeURIComponent(rawId);
+    } catch (e) {
+      // Ignore URI malformed errors.
+    }
+
+    // 1. Direct ID match (raw and decoded).
+    let target = document.getElementById(rawId) || document.getElementById(decodedId);
+    if (target) {
+      return target;
+    }
+
+    // 2. Name attribute match (<a name="...">).
+    try {
+      if (typeof CSS !== 'undefined' && CSS.escape) {
+        target =
+          document.querySelector('[name="' + CSS.escape(rawId) + '"]') ||
+          document.querySelector('[name="' + CSS.escape(decodedId) + '"]');
+      } else {
+        const namedElements = document.getElementsByName(rawId);
+        if (namedElements && namedElements.length > 0) {
+          return namedElements[0];
+        }
+      }
+    } catch (e) {
+      // Ignore querySelector syntax errors.
+    }
+    if (target) {
+      return target;
+    }
+
+    // 3. Match heading text by slug (for Markdown TOCs where headings lack explicit IDs).
+    const targetSlug = normalizeSlug(decodedId);
+    if (targetSlug) {
+      for (const heading of document.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
+        if (normalizeSlug(heading.textContent || '') === targetSlug) {
+          return heading;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  document.addEventListener('click', function(event) {
+    const target = event.target;
+    const anchor = target && typeof target.closest === 'function' ? target.closest('a') : null;
+    if (!anchor) {
+      return;
+    }
+
+    const href = anchor.getAttribute('href');
+    if (
+      !href ||
+      href.trim().toLowerCase().startsWith('javascript:') ||
+      anchor.hasAttribute('download')
+    ) {
+      return;
+    }
+
+    // Check if the link is an in-page hash / anchor link.
+    if (href.startsWith('#')) {
+      event.preventDefault();
+      const targetElement = findTargetElement(href);
+      if (targetElement) {
+        targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+      }
+      return;
+    }
+
+    // Check if the URL has the same origin/pathname but with a hash.
+    try {
+      const url = new URL(anchor.href, window.location.href);
+      if (
+        url.hash &&
+        url.origin === window.location.origin &&
+        url.pathname === window.location.pathname
+      ) {
+        event.preventDefault();
+        const targetElement = findTargetElement(url.hash);
+        if (targetElement) {
+          targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+        }
+        return;
+      }
+    } catch (e) {
+      // Fall through if URL parsing fails.
+    }
+
+    // For all external or full navigation links, prevent iframe-level navigation
+    // (which breaks in AGSA WebView or sandboxed iframes) and ensure they open
+    // safely in a new tab/window.
+    if (anchor.target !== '_blank') {
+      event.preventDefault();
+      window.open(anchor.href, '_blank', 'noopener,noreferrer');
+    }
+  }, {capture: true});
+})();</script><script data-bard-client-injected="true">(function(){'use strict';function a(){window.parent.postMessage({type:"interaction"},"*")}window.addEventListener("click",a,{capture:!0,passive:!0});window.addEventListener("touchstart",a,{capture:!0,passive:!0});window.addEventListener("keydown",a,{capture:!0,passive:!0});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const originalConsoleLog = console.log;
+  const originalConsoleError = console.error;
+
+    /**
+   * Normalizes an error event or a promise rejection reason into a structured error object.
+   * @param {*} errorEventOrReason The error object or reason.
+   * @return {object} Structured error data { message, name, stack }.
+   */
+  function getErrorObject(errorEventOrReason) {
+    if (errorEventOrReason instanceof Error) {
+      return {
+        message: errorEventOrReason.message,
+        name: errorEventOrReason.name,
+        stack: errorEventOrReason.stack,
+      };
+    }
+    // Fallback for non-Error objects.
+    try {
+      return {
+        message: JSON.stringify(errorEventOrReason),
+        name: 'UnknownErrorType',
+        stack: null,
+      };
+    } catch (e) {
+      return {
+        message: String(errorEventOrReason),
+        name: 'UnknownErrorTypeNonStringifiable',
+        stack: null,
+      };
+    }
+  }
+
+  /**
+   * Converts an array of arguments (from log/error) into a single string.
+   * Handles Error objects specially to include their message and stack.
+   * @param {Array<*>} args - Arguments passed to console methods.
+   * @return {string} A string representation of the arguments.
+   */
+  function stringifyArgs(args) {
+    return args
+      .map((arg) => {
+        if (arg instanceof Error) {
+          const {message, stack} = arg;
+          return `Error: ${message}${stack ? ('\nStack: ' + stack) : ''}`;
+        }
+        if (typeof arg === 'object' && arg !== null) {
+          try {
+            return JSON.stringify(arg);
+          } catch (error) {
+            return '[Circular Object]';
+          }
+        } else {
+          return String(arg);
+        }
+      })
+      .join(' ');
+  }
+
+  console.log = function(...args) {
+    const logString = stringifyArgs(args);
+    window.parent.postMessage({ type: 'log', message: logString }, '*');
+    originalConsoleLog.apply(console, args);
+  };
+
+  console.error = function(...args) {
+    let errorData;
+    if (args.length > 0 && args[0] instanceof Error) {
+      const err = args[0];
+      // If the first arg is an Error, capture its details.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        ...getErrorObject(err),
+        rawArgsString: stringifyArgs(args.slice(1)),
+        timestamp: new Date().toISOString(),
+      };
+    } else {
+      // If not an Error object, treat all args as a general error message.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        message: stringifyArgs(args),
+        name: 'ConsoleLoggedError',
+        stack: null,
+        timestamp: new Date().toISOString(),
+      };
+    }
+    window.parent.postMessage(errorData, '*');
+    originalConsoleError.apply(console, args);
+  };
+
+  // Listen for global unhandled synchronous errors.
+  window.addEventListener('error', function(event) {
+    const errorDetails = event.error ? getErrorObject(event.error) : {
+      message: event.message,
+      name: 'GlobalError',
+      stack: null,
+      filename: event.filename,
+      lineno: event.lineno,
+      colno: event.colno,
+    };
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'global',
+      ...errorDetails,
+      message: errorDetails.message || event.message,
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+  // Listen for unhandled promise rejections (asynchronous errors).
+  window.addEventListener('unhandledrejection', function(event) {
+    const errorDetails = getErrorObject(event.reason);
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'unhandledrejection',
+      ...errorDetails,
+      message: errorDetails.message || 'Unhandled Promise Rejection',
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arena Belajar Kelas 4 - Game PR Digital SD</title>
+  <!-- Meta PWA agar bisa dipasang seperti aplikasi di HP Android & iOS -->
+  <meta name="theme-color" content="#1E40AF">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Arena Kelas 4">
+  <meta name="mobile-web-app-capable" content="yes">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&amp;family=Nunito:wght@600;700;800;900&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Nunito', sans-serif;
+      background-color: #F4F1EA;
+      color: #1E293B;
+      overflow-x: hidden;
+    }
+    h1, h2, h3, .font-game {
+      font-family: 'Fredoka', sans-serif;
+    }
+    .btn-3d {
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      border-bottom-width: 4px;
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(3px);
+      border-bottom-width: 1px;
+    }
+    .card-game {
+      border: 2px solid #CBD5E1;
+      border-bottom-width: 5px;
+      border-radius: 1.25rem;
+      background-color: #FFFFFF;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+    }
+    .confetti-piece {
+      position: fixed;
+      top: 0;
+      width: 10px;
+      height: 14px;
+      z-index: 9999;
+      pointer-events: none;
+      animation: confettiFall 2.2s linear forwards;
+    }
+    /* Animasi lembut untuk karakter 2D */
+    @keyframes charFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+    @keyframes charBounce {
+      0%, 100% { transform: scale(1) translateY(0); }
+      50% { transform: scale(1.04) translateY(-2px); }
+    }
+    .anim-char-float {
+      animation: charFloat 2.6s ease-in-out infinite;
+    }
+    .anim-char-bounce {
+      animation: charBounce 2.2s ease-in-out infinite;
+    }
+    @media print {
+      body {
+        background: #FFFFFF !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .card-game {
+        border: 1px solid #94A3B8 !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.inset-x-0{left:0px;right:0px}.right-4{right:1rem}.top-4{top:1rem}.right-3{right:0.75rem}.top-1\/2{top:50%}.bottom-0{bottom:0px}.top-0{top:0px}.z-40{z-index:40}.z-50{z-index:50}.z-30{z-index:30}.mx-auto{margin-left:auto;margin-right:auto}.mb-1\.5{margin-bottom:0.375rem}.mb-1{margin-bottom:0.25rem}.mt-1{margin-top:0.25rem}.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-8{height:2rem}.h-full{height:100%}.h-10{height:2.5rem}.h-fit{height:-moz-fit-content;height:fit-content}.max-h-\[90vh\]{max-height:90vh}.min-h-screen{min-height:100vh}.w-\[92vw\]{width:92vw}.w-full{width:100%}.w-8{width:2rem}.w-10{width:2.5rem}.min-w-0{min-width:0px}.max-w-lg{max-width:32rem}.max-w-sm{max-width:24rem}.max-w-md{max-width:28rem}.max-w-6xl{max-width:72rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-y-1\/2{--tw-translate-y:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}.list-decimal{list-style-type:decimal}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-5{grid-template-columns:repeat(5, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-2{gap:0.5rem}.gap-1{gap:0.25rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-5{gap:1.25rem}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rounded-3xl{border-radius:1.5rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-xl{border-radius:0.75rem}.border-2{border-width:2px}.border{border-width:1px}.border-b-4{border-bottom-width:4px}.border-b-2{border-bottom-width:2px}.border-t-2{border-top-width:2px}.border-t{border-top-width:1px}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.border-amber-300{--tw-border-opacity:1;border-color:rgb(252 211 77 / var(--tw-border-opacity, 1))}.border-amber-600{--tw-border-opacity:1;border-color:rgb(217 119 6 / var(--tw-border-opacity, 1))}.border-blue-200{--tw-border-opacity:1;border-color:rgb(191 219 254 / var(--tw-border-opacity, 1))}.border-blue-950{--tw-border-opacity:1;border-color:rgb(23 37 84 / var(--tw-border-opacity, 1))}.border-emerald-900{--tw-border-opacity:1;border-color:rgb(6 78 59 / var(--tw-border-opacity, 1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-emerald-950{--tw-border-opacity:1;border-color:rgb(2 44 34 / var(--tw-border-opacity, 1))}.border-rose-900{--tw-border-opacity:1;border-color:rgb(136 19 55 / var(--tw-border-opacity, 1))}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85 / var(--tw-border-opacity, 1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-emerald-300{--tw-border-opacity:1;border-color:rgb(110 231 183 / var(--tw-border-opacity, 1))}.bg-slate-900\/60{background-color:rgb(15 23 42 / 0.6)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.bg-blue-700{--tw-bg-opacity:1;background-color:rgb(29 78 216 / var(--tw-bg-opacity, 1))}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-emerald-700{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.bg-rose-100{--tw-bg-opacity:1;background-color:rgb(255 228 230 / var(--tw-bg-opacity, 1))}.bg-rose-600{--tw-bg-opacity:1;background-color:rgb(225 29 72 / var(--tw-bg-opacity, 1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-0\.5{padding:0.125rem}.p-2{padding:0.5rem}.p-1\.5{padding:0.375rem}.p-3\.5{padding:0.875rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-5{padding-top:1.25rem;padding-bottom:1.25rem}.pb-3{padding-bottom:0.75rem}.pr-12{padding-right:3rem}.pt-3{padding-top:0.75rem}.pb-20{padding-bottom:5rem}.pl-4{padding-left:1rem}.pt-1{padding-top:0.25rem}.text-left{text-align:left}.text-center{text-align:center}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xs{font-size:0.75rem;line-height:1rem}.text-base{font-size:1rem;line-height:1.5rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-relaxed{line-height:1.625}.tracking-tight{letter-spacing:-0.025em}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14 / var(--tw-text-opacity, 1))}.text-amber-950{--tw-text-opacity:1;color:rgb(69 26 3 / var(--tw-text-opacity, 1))}.text-blue-700{--tw-text-opacity:1;color:rgb(29 78 216 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.text-slate-950{--tw-text-opacity:1;color:rgb(2 6 23 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-rose-800{--tw-text-opacity:1;color:rgb(159 18 57 / var(--tw-text-opacity, 1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-emerald-900{--tw-text-opacity:1;color:rgb(6 78 59 / var(--tw-text-opacity, 1))}.text-emerald-950{--tw-text-opacity:1;color:rgb(2 44 34 / var(--tw-text-opacity, 1))}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.outline-none{outline:2px solid transparent;outline-offset:2px}.hover\:bg-amber-100:hover{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-100:hover{--tw-bg-opacity:1;background-color:rgb(219 234 254 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.hover\:text-slate-800:hover{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.focus\:border-blue-600:focus{--tw-border-opacity:1;border-color:rgb(37 99 235 / var(--tw-border-opacity, 1))}@media (min-width: 640px){.sm\:block{display:block}.sm\:hidden{display:none}.sm\:p-6{padding:1.5rem}.sm\:p-7{padding:1.75rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:pb-8{padding-bottom:2rem}.sm\:text-4xl{font-size:2.25rem;line-height:2.5rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}}@media (min-width: 1024px){.lg\:col-span-5{grid-column:span 5 / span 5}.lg\:col-span-7{grid-column:span 7 / span 7}.lg\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}}</style><link rel="manifest" href="blob:https://64vacrwd58ge9nczihefs2jc09wzuz09dliobaw8pmvi2i1jax-h1045175073.scf.usercontent.goog/479158fc-64a4-4cfc-91a0-267e24d741b1"></head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[92vw] pointer-events-none no-print"><div class="pointer-events-auto border-2 border-b-4 rounded-2xl px-4 py-3 shadow-xl flex items-center gap-2.5 text-xs sm:text-sm font-extrabold animate-pop bg-slate-900 border-slate-950 text-white"><span class="text-base shrink-0">💡</span><span class="flex-1">Menyiapkan file Arena_Belajar_Kelas4.zip...</span></div></div>
+
+  <!-- Modal Backdrop -->
+  <div id="modal-backdrop" class="fixed inset-0 bg-slate-900/60 z-40 hidden items-center justify-center p-4 no-print" onclick="if(event.target === this) closeModal()">
+    <div id="modal-box" class="bg-white border-2 border-b-4 border-slate-300 rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl animate-pop max-h-[90vh] overflow-y-auto"></div>
+  </div>
+
+  <!-- Main Application Root -->
+  <div id="app" class="flex-1 flex flex-col">
+        <div class="min-h-screen flex flex-col pb-20 sm:pb-8">
+          <header class="bg-slate-900 text-white sticky top-0 z-30 no-print">
+            <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3.5 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center text-xl font-bold shrink-0">
+                  👩‍🏫
+                </div>
+                <div class="min-w-0">
+                  <h1 class="text-base sm:text-lg font-bold truncate">Portal Guru Kelas 4 SD</h1>
+                  <p class="text-[11px] text-slate-300 truncate">Ibu Sari Rahmawati, S.Pd. • SD Negeri 2 Bulusari</p>
+                </div>
+              </div>
+              <button onclick="logoutAccount()" class="btn-3d bg-rose-600 border-rose-900 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer shrink-0">
+                Keluar
+              </button>
+            </div>
+
+            <div class="hidden sm:block bg-slate-800 border-t border-slate-700">
+              <div class="max-w-6xl mx-auto px-6 py-2 flex gap-2">
+                <button onclick="setTeacherTab('missions')" class="px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer text-slate-200 hover:bg-slate-700">
+                  🚀 Kirim Misi PR
+                </button>
+                <button onclick="setTeacherTab('manual')" class="px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer text-slate-200 hover:bg-slate-700">
+                  ✏️ Input Soal Manual 
+                </button>
+                <button onclick="setTeacherTab('results')" class="px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer text-slate-200 hover:bg-slate-700">
+                  📊 Rekap Nilai &amp; Rank
+                </button>
+                <button onclick="setTeacherTab('bank')" class="px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer text-slate-200 hover:bg-slate-700">
+                  📚 Bank Soal (24)
+                </button>
+                <button onclick="setTeacherTab('settings')" class="px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer bg-amber-400 text-slate-950">
+                  ⚙️ Siswa &amp; Pengaturan
+                </button>
+              </div>
+            </div>
+          </header>
+
+          <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5">
+            
+            
+            
+            
+            
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 animate-pop">
+          <div class="lg:col-span-5 card-game p-5 space-y-3 h-fit">
+            <h2 class="text-lg font-bold text-slate-900">⚙️ Pengaturan Sekolah &amp; Akun Guru</h2>
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1">Nama Sekolah</label>
+              <input id="set-school" type="text" value="SD Negeri 2 Bulusari" class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 text-xs font-bold">
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1">Nama Wali Kelas 4</label>
+              <input id="set-teacher" type="text" value="Ibu Sari Rahmawati, S.Pd." class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 text-xs font-bold">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-extrabold text-slate-700 mb-1">Username Guru</label>
+                <input id="set-tuser" type="text" value="guru4" class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 text-xs font-bold">
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold text-slate-700 mb-1">Password / PIN Guru</label>
+                <input id="set-tpin" type="text" value="1234" class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 text-xs font-bold">
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1">Nilai KKTP Ketuntasan (0 - 100)</label>
+              <input id="set-kktp" type="number" min="50" max="100" value="75" class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 text-xs font-bold">
+            </div>
+            <button onclick="saveTeacherSettings()" class="btn-3d w-full py-3 rounded-2xl bg-blue-700 border-blue-950 text-white font-extrabold text-xs cursor-pointer">
+              💾 Simpan Pengaturan
+            </button>
+
+            <!-- Panduan & Ekspor Aplikasi untuk HP Siswa (PWA / APK) -->
+            <div class="pt-3 border-t-2 border-slate-100 space-y-2.5">
+              <div class="p-3.5 rounded-2xl bg-emerald-50 border-2 border-emerald-200 space-y-2">
+                <div class="text-xs font-extrabold text-emerald-950">📲 Pasang di HP Siswa (Tanpa Ribet / Jadikan APK)</div>
+                <ol class="text-[11px] font-semibold text-emerald-900 space-y-1.5 list-decimal pl-4 leading-relaxed">
+                  <li><b>Cara Tercepat (Link / PWA):</b> Unggah file HTML ini ke <b>Netlify Drop</b> atau <b>GitHub Pages</b> (gratis). Kirim linknya ke WA orang tua → siswa buka di Chrome lalu pilih <b>Tambahkan ke Layar Utama</b> (langsung terinstal seperti aplikasi).</li>
+                  <li><b>Cara File APK (.apk):</b> Buka <b>webintoapp.com</b> atau <b>pwabuilder.com</b> → masukkan file HTML / link tersebut → unduh file <b>.apk</b> lalu kirim lewat WA ke HP siswa untuk langsung diinstal.</li>
+                </ol>
+                <div class="flex flex-wrap gap-2 pt-1">
+                  <button type="button" onclick="downloadProjectZip()" class="btn-3d w-full py-2.5 px-3 rounded-xl bg-blue-700 border-blue-950 text-white text-xs font-extrabold cursor-pointer">
+                    📦 Unduh Paket .ZIP (Siap Upload / Konversi APK)
+                  </button>
+                  <button type="button" onclick="downloadStandaloneHtml()" class="btn-3d flex-1 py-2 px-3 rounded-xl bg-emerald-700 border-emerald-950 text-white text-[11px] font-extrabold cursor-pointer">
+                    💾 Unduh index.html
+                  </button>
+                  <button type="button" onclick="showInstallGuideModal()" class="btn-3d flex-1 py-2 px-3 rounded-xl bg-white border-emerald-300 text-emerald-900 text-[11px] font-extrabold cursor-pointer">
+                    📖 Panduan Siswa
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      
+          </main>
+
+          <nav class="sm:hidden fixed bottom-0 inset-x-0 bg-slate-900 text-white border-t border-slate-700 z-30 grid grid-cols-5 gap-1 p-1.5 no-print">
+            <button onclick="setTeacherTab('missions')" class="py-2 rounded-xl flex flex-col items-center text-[10px] font-extrabold cursor-pointer text-slate-300">
+              <span class="text-base">🚀</span>
+              <span>Misi</span>
+            </button>
+            <button onclick="setTeacherTab('manual')" class="py-2 rounded-xl flex flex-col items-center text-[10px] font-extrabold cursor-pointer text-slate-300">
+              <span class="text-base">✏️</span>
+              <span>Input</span>
+            </button>
+            <button onclick="setTeacherTab('results')" class="py-2 rounded-xl flex flex-col items-center text-[10px] font-extrabold cursor-pointer text-slate-300">
+              <span class="text-base">📊</span>
+              <span>Nilai</span>
+            </button>
+            <button onclick="setTeacherTab('bank')" class="py-2 rounded-xl flex flex-col items-center text-[10px] font-extrabold cursor-pointer text-slate-300">
+              <span class="text-base">📚</span>
+              <span>Soal</span>
+            </button>
+            <button onclick="setTeacherTab('settings')" class="py-2 rounded-xl flex flex-col items-center text-[10px] font-extrabold cursor-pointer bg-amber-400 text-slate-950">
+              <span class="text-base">⚙️</span>
+              <span>Akun</span>
+            </button>
+          </nav>
+        </div>
+      </div>
+
+  <script>
+    // ============================================================================
+    // 2B. STUDENT INITIAL BADGE, 2D ANIMATED CHARACTERS & PHOTO AVATAR
+    // ============================================================================
+    const BADGE_THEMES = [
+      { id: 'blue', bgTop: '#2563EB', bgBot: '#1E3A8A' },
+      { id: 'emerald', bgTop: '#059669', bgBot: '#064E3B' },
+      { id: 'amber', bgTop: '#D97706', bgBot: '#78350F' },
+      { id: 'rose', bgTop: '#E11D48', bgBot: '#881337' },
+      { id: 'violet', bgTop: '#7C3AED', bgBot: '#4C1D95' },
+      { id: 'teal', bgTop: '#0D9488', bgBot: '#134E4A' }
+    ];
+
+    const CHARACTERS_2D = [
+      {
+        id: 'kucing',
+        name: 'Kucing Ceria',
+        bg: '#FEF3C7',
+        anim: 'anim-char-float',
+        svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="34" r="20" fill="#FB923C"/><polygon points="15,24 19,10 29,20" fill="#FB923C"/><polygon points="18,22 20,14 26,20" fill="#FDBA74"/><polygon points="49,24 45,10 35,20" fill="#FB923C"/><polygon points="46,22 44,14 38,20" fill="#FDBA74"/><circle cx="24" cy="33" r="3.5" fill="#1E293B"/><circle cx="25" cy="32" r="1.2" fill="#FFFFFF"/><circle cx="40" cy="33" r="3.5" fill="#1E293B"/><circle cx="41" cy="32" r="1.2" fill="#FFFFFF"/><ellipse cx="19" cy="39" rx="3.5" ry="2" fill="#FDA4AF" opacity="0.8"/><ellipse cx="45" cy="39" rx="3.5" ry="2" fill="#FDA4AF" opacity="0.8"/><polygon points="30,38 34,38 32,41" fill="#F43F5E"/><path d="M27,43 Q32,47 37,43" fill="none" stroke="#1E293B" stroke-width="2" stroke-linecap="round"/><line x1="12" y1="36" x2="20" y2="37" stroke="#9A3412" stroke-width="1.5"/><line x1="12" y1="41" x2="20" y2="40" stroke="#9A3412" stroke-width="1.5"/><line x1="52" y1="36" x2="44" y2="37" stroke="#9A3412" stroke-width="1.5"/><line x1="52" y1="41" x2="44" y2="40" stroke="#9A3412" stroke-width="1.5"/></svg>`
+      },
+      {
+        id: 'panda',
+        name: 'Panda Rajin',
+        bg: '#D1FAE5',
+        anim: 'anim-char-bounce',
+        svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="17" cy="19" r="8" fill="#1E293B"/><circle cx="47" cy="19" r="8" fill="#1E293B"/><circle cx="32" cy="35" r="21" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/><ellipse cx="23" cy="33" rx="6" ry="5" transform="rotate(-15 23 33)" fill="#1E293B"/><ellipse cx="41" cy="33" rx="6" ry="5" transform="rotate(15 41 33)" fill="#1E293B"/><circle cx="24" cy="32" r="2.2" fill="#FFFFFF"/><circle cx="40" cy="32" r="2.2" fill="#FFFFFF"/><circle cx="24.6" cy="31.5" r="0.9" fill="#0F172A"/><circle cx="40.6" cy="31.5" r="0.9" fill="#0F172A"/><ellipse cx="18" cy="40" rx="3.5" ry="2" fill="#FDA4AF" opacity="0.8"/><ellipse cx="46" cy="40" rx="3.5" ry="2" fill="#FDA4AF" opacity="0.8"/><ellipse cx="32" cy="39" rx="3" ry="2" fill="#1E293B"/><path d="M27,44 Q32,48 37,44" fill="none" stroke="#1E293B" stroke-width="2" stroke-linecap="round"/></svg>`
+      },
+      {
+        id: 'kelinci',
+        name: 'Kelinci Pelangi',
+        bg: '#FCE7F3',
+        anim: 'anim-char-bounce',
+        svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><ellipse cx="23" cy="17" rx="5.5" ry="12" fill="#F9A8D4"/><ellipse cx="23" cy="17" rx="2.8" ry="8" fill="#FDF2F8"/><ellipse cx="41" cy="17" rx="5.5" ry="12" fill="#F9A8D4"/><ellipse cx="41" cy="17" rx="2.8" ry="8" fill="#FDF2F8"/><circle cx="32" cy="38" r="18" fill="#FFFFFF" stroke="#F9A8D4" stroke-width="2"/><circle cx="25" cy="36" r="3.2" fill="#1E293B"/><circle cx="26" cy="35" r="1.1" fill="#FFFFFF"/><circle cx="39" cy="36" r="3.2" fill="#1E293B"/><circle cx="40" cy="35" r="1.1" fill="#FFFFFF"/><ellipse cx="20" cy="41" rx="3.5" ry="2" fill="#F9A8D4"/><ellipse cx="44" cy="41" rx="3.5" ry="2" fill="#F9A8D4"/><circle cx="32" cy="40" r="2.2" fill="#EC4899"/><path d="M28,44 Q32,48 36,44" fill="none" stroke="#1E293B" stroke-width="1.8" stroke-linecap="round"/></svg>`
+      },
+      {
+        id: 'robot',
+        name: 'Robot Mini',
+        bg: '#E0F2FE',
+        anim: 'anim-char-float',
+        svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><line x1="32" y1="9" x2="32" y2="17" stroke="#0284C7" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="8" r="4" fill="#FACC15"/><rect x="10" y="30" width="6" height="12" rx="3" fill="#38BDF8"/><rect x="48" y="30" width="6" height="12" rx="3" fill="#38BDF8"/><rect x="15" y="17" width="34" height="34" rx="10" fill="#0EA5E9"/><rect x="20" y="23" width="24" height="15" rx="6" fill="#0F172A"/><circle cx="26" cy="30.5" r="3.2" fill="#38BDF8"/><circle cx="38" cy="30.5" r="3.2" fill="#38BDF8"/><rect x="24" y="42" width="16" height="4" rx="2" fill="#BAE6FD"/></svg>`
+      },
+      {
+        id: 'astronot',
+        name: 'Astronot Cilik',
+        bg: '#EDE9FE',
+        anim: 'anim-char-float',
+        svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="34" r="22" fill="#FFFFFF" stroke="#6366F1" stroke-width="3"/><rect x="15" y="22" width="34" height="22" rx="11" fill="#1E1B4B"/><path d="M21,26 Q26,23 32,25" fill="none" stroke="#818CF8" stroke-width="2.5" stroke-linecap="round"/><circle cx="25" cy="33" r="3" fill="#38BDF8"/><circle cx="39" cy="33" r="3" fill="#38BDF8"/><path d="M28,39 Q32,42 36,39" fill="none" stroke="#FACC15" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="14" r="2.2" fill="#F59E0B"/><circle cx="51" cy="16" r="1.8" fill="#8B5CF6"/></svg>`
+      },
+      {
+        id: 'rubah',
+        name: 'Rubah Pintar',
+        bg: '#FFEDD5',
+        anim: 'anim-char-bounce',
+        svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><polygon points="14,26 17,9 30,21" fill="#EA580C"/><polygon points="18,23 19,14 26,21" fill="#FED7AA"/><polygon points="50,26 47,9 34,21" fill="#EA580C"/><polygon points="46,23 45,14 38,21" fill="#FED7AA"/><path d="M12,33 C12,21 52,21 52,33 C52,45 38,53 32,53 C26,53 12,45 12,33 Z" fill="#F97316"/><path d="M12,35 Q24,39 32,53 Q40,39 52,35 C50,46 39,53 32,53 C25,53 14,46 12,35 Z" fill="#FFF7ED"/><circle cx="24" cy="33" r="3.2" fill="#1E293B"/><circle cx="25" cy="32" r="1.1" fill="#FFFFFF"/><circle cx="40" cy="33" r="3.2" fill="#1E293B"/><circle cx="41" cy="32" r="1.1" fill="#FFFFFF"/><circle cx="32" cy="43" r="3" fill="#1E293B"/></svg>`
+      },
+      {
+        id: 'bintang',
+        name: 'Bintang Juara',
+        bg: '#FEF9C3',
+        anim: 'anim-char-float',
+        svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><polygon points="32,7 39.5,22 56,24.5 44,36 47,53 32,45 17,53 20,36 8,24.5 24.5,22" fill="#FACC15" stroke="#D97706" stroke-width="2.5" stroke-linejoin="round"/><circle cx="25" cy="31" r="3" fill="#1E293B"/><circle cx="26" cy="30" r="1" fill="#FFFFFF"/><circle cx="39" cy="31" r="3" fill="#1E293B"/><circle cx="40" cy="30" r="1" fill="#FFFFFF"/><ellipse cx="21" cy="36" rx="2.8" ry="1.8" fill="#FB7185" opacity="0.75"/><ellipse cx="43" cy="36" rx="2.8" ry="1.8" fill="#FB7185" opacity="0.75"/><path d="M27,37 Q32,42 37,37" fill="none" stroke="#92400E" stroke-width="2.2" stroke-linecap="round"/></svg>`
+      },
+      {
+        id: 'naga',
+        name: 'Dino Hijau',
+        bg: '#DCFCE7',
+        anim: 'anim-char-bounce',
+        svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="14" r="4" fill="#16A34A"/><circle cx="22" cy="18" r="3.5" fill="#16A34A"/><circle cx="42" cy="18" r="3.5" fill="#16A34A"/><rect x="14" y="18" width="36" height="34" rx="16" fill="#22C55E"/><ellipse cx="32" cy="43" rx="12" ry="7" fill="#BBF7D0"/><circle cx="24" cy="31" r="3.4" fill="#1E293B"/><circle cx="25" cy="30" r="1.2" fill="#FFFFFF"/><circle cx="40" cy="31" r="3.4" fill="#1E293B"/><circle cx="41" cy="30" r="1.2" fill="#FFFFFF"/><circle cx="29" cy="41" r="1.5" fill="#15803D"/><circle cx="35" cy="41" r="1.5" fill="#15803D"/><path d="M26,46 Q32,49 38,46" fill="none" stroke="#14532D" stroke-width="2" stroke-linecap="round"/></svg>`
+      }
+    ];
+
+    function getLevelTierFrame(xp = 0) {
+      const level = Math.floor((xp || 0) / 100) + 1;
+      if (level >= 8) return { label: 'Berlian Master', ringColor: '#06B6D4', badgeBg: '#CFFAFE', badgeText: '#155E75', icon: '💎' };
+      if (level >= 5) return { label: 'Emas Juara', ringColor: '#F59E0B', badgeBg: '#FEF3C7', badgeText: '#92400E', icon: '👑' };
+      if (level >= 3) return { label: 'Perak Ksatria', ringColor: '#94A3B8', badgeBg: '#F1F5F9', badgeText: '#334155', icon: '🛡️' };
+      return { label: 'Perunggu Pemula', ringColor: '#D97706', badgeBg: '#FFEDD5', badgeText: '#9A3412', icon: '⭐' };
+    }
+
+    function renderStudentAvatarHtml(studentOrId, sizeClass = 'w-12 h-12') {
+      const isObj = studentOrId && typeof studentOrId === 'object';
+      const student = isObj ? studentOrId : AppState.data.students.find(s => s.id === studentOrId);
+      const name = student ? (student.name || 'S4') : 'S4';
+      const xp = student ? (student.xp || 0) : 0;
+      const photoUrl = student ? (student.photoUrl || '') : '';
+      const badgeId = student ? (student.badge || '') : '';
+      const tier = getLevelTierFrame(xp);
+      const initials = name.trim().split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase() || '').join('') || 'S4';
+      const hash = Array.from(name).reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+      const theme = BADGE_THEMES[hash % BADGE_THEMES.length];
+
+      if (photoUrl) {
+        return `
+          <div class="${sizeClass} rounded-2xl overflow-hidden shrink-0 shadow-xs bg-slate-100 select-none"
+               style="border: 3px solid ${tier.ringColor};">
+            <img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(name)}" class="w-full h-full object-cover" />
+          </div>
+        `;
+      }
+
+      const char2d = CHARACTERS_2D.find(c => c.id === badgeId);
+      if (char2d) {
+        return `
+          <div class="${sizeClass} rounded-2xl overflow-hidden shrink-0 shadow-xs select-none flex items-center justify-center p-0.5"
+               style="background-color:${char2d.bg}; border: 3px solid ${tier.ringColor};">
+            <div class="w-full h-full ${char2d.anim}">
+              ${char2d.svg}
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="${sizeClass} rounded-2xl flex items-center justify-center shrink-0 shadow-xs select-none font-game font-bold text-white text-sm sm:text-base"
+             style="background: linear-gradient(150deg, ${theme.bgTop}, ${theme.bgBot}); border: 3px solid ${tier.ringColor};">
+          ${escapeHtml(initials)}
+        </div>
+      `;
+    }
+
+    function openAvatarModal(studentId) {
+      SoundFX.click();
+      const student = AppState.data.students.find(s => s.id === studentId);
+      if (!student) return;
+      const tier = getLevelTierFrame(student.xp || 0);
+
+      const html = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b-2 border-slate-100 pb-3">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">🎨 Foto & Karakter 2D</h3>
+              <p class="text-xs font-bold text-slate-500">${escapeHtml(student.name)} • ${tier.icon} ${tier.label}</p>
+            </div>
+            <button onclick="closeModal()" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 font-extrabold cursor-pointer">✕</button>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-2xl bg-slate-50 border-2 border-slate-200">
+            ${renderStudentAvatarHtml(student, 'w-20 h-20')}
+            <div class="flex-1 text-center sm:text-left space-y-2">
+              <div class="text-xs font-extrabold text-slate-700">Unggah Foto Pribadi dari HP / Komputer</div>
+              <div class="flex flex-wrap justify-center sm:justify-start gap-2">
+                <label class="btn-3d px-3.5 py-2 rounded-xl bg-blue-700 border-blue-950 text-white text-xs font-extrabold cursor-pointer inline-block">
+                  📷 Pilih Foto
+                  <input type="file" accept="image/*" class="hidden" onchange="handleAvatarPhotoUpload(event, '${student.id}')" />
+                </label>
+                ${student.photoUrl ? `
+                  <button onclick="removeStudentPhoto('${student.id}')" class="btn-3d px-3.5 py-2 rounded-xl bg-rose-100 border-rose-300 text-rose-800 text-xs font-extrabold cursor-pointer">
+                    🗑️ Hapus Foto
+                  </button>
+                ` : ''}
+              </div>
+              <p class="text-[10px] font-bold text-slate-500">Otomatis dipotong persegi & diperkecil agar ringan.</p>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="text-xs font-extrabold text-slate-700">Atau Pilih Karakter Animasi 2D:</div>
+            <div class="grid grid-cols-4 gap-2.5">
+              ${CHARACTERS_2D.map(ch => {
+                const isSelected = !student.photoUrl && student.badge === ch.id;
+                return `
+                  <button type="button" onclick="selectStudentCharacter('${student.id}', '${ch.id}')"
+                    class="p-2 rounded-2xl border-2 text-center flex flex-col items-center gap-1 transition cursor-pointer ${isSelected ? 'border-blue-600 bg-blue-50 shadow-sm' : 'border-slate-200 bg-white hover:border-blue-400'}">
+                    <div class="w-12 h-12 rounded-xl overflow-hidden flex items-center justify-center p-0.5" style="background-color:${ch.bg};">
+                      <div class="w-full h-full ${ch.anim}">${ch.svg}</div>
+                    </div>
+                    <span class="text-[10px] font-extrabold text-slate-800 leading-tight">${escapeHtml(ch.name)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <button onclick="closeModal()" class="btn-3d w-full py-2.5 rounded-xl bg-emerald-600 border-emerald-900 text-white text-xs font-extrabold cursor-pointer">
+            ✅ Selesai
+          </button>
+        </div>
+      `;
+      openModal(html);
+    }
+
+    function selectStudentCharacter(studentId, charId) {
+      SoundFX.click();
+      const student = AppState.data.students.find(s => s.id === studentId);
+      if (!student) return;
+      student.photoUrl = '';
+      student.badge = charId;
+      AppState.save();
+      showToast('Karakter animasi 2D berhasil dipasang!', 'success');
+      renderApp();
+      openAvatarModal(studentId);
+    }
+
+    function handleAvatarPhotoUpload(event, studentId) {
+      const file = event.target && event.target.files ? event.target.files[0] : null;
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showToast('File harus berupa gambar (JPG/PNG/WebP).', 'error');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          try {
+            const size = 180;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            const minSide = Math.min(img.width, img.height);
+            const sx = (img.width - minSide) / 2;
+            const sy = (img.height - minSide) / 2;
+            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+            const compressed = canvas.toDataURL('image/jpeg', 0.78);
+
+            const student = AppState.data.students.find(s => s.id === studentId);
+            if (!student) return;
+            student.photoUrl = compressed;
+            AppState.save();
+            SoundFX.correct();
+            showToast('Foto profil siswa berhasil diunggah!', 'success');
+            renderApp();
+            openAvatarModal(studentId);
+          } catch (err) {
+            showToast('Gagal memproses foto. Coba gunakan gambar lain.', 'error');
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeStudentPhoto(studentId) {
+      SoundFX.click();
+      const student = AppState.data.students.find(s => s.id === studentId);
+      if (!student) return;
+      student.photoUrl = '';
+      AppState.save();
+      showToast('Foto dihapus. Kembali ke karakter 2D.', 'info');
+      renderApp();
+      openAvatarModal(studentId);
+    }
+
+    // ============================================================================
+    // 1. SOUND FX (WEB AUDIO API)
+    // ============================================================================
+    const SoundFX = {
+      ctx: null,
+      init() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        } catch (e) {}
+      },
+      playTone(freq, duration = 0.08, type = 'sine', volume = 0.12) {
+        try {
+          if (typeof AppState !== 'undefined' && AppState.data && AppState.data.settings && AppState.data.settings.soundEnabled === false) return;
+          this.init();
+          if (!this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + duration);
+        } catch (e) {}
+      },
+      click() {
+        this.playTone(520, 0.06, 'triangle', 0.08);
+      },
+      correct() {
+        this.playTone(587.33, 0.1, 'sine', 0.12);
+        setTimeout(() => this.playTone(880, 0.18, 'sine', 0.12), 90);
+      },
+      wrong() {
+        this.playTone(260, 0.14, 'sawtooth', 0.09);
+        setTimeout(() => this.playTone(195, 0.2, 'sawtooth', 0.09), 110);
+      },
+      victory() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => setTimeout(() => this.playTone(n, 0.18, 'triangle', 0.12), i * 100));
+      }
+    };
+
+    // ============================================================================
+    // 2. 10 MATA PELAJARAN KHUSUS KELAS 4 SD (KURIKULUM MERDEKA FASE B)
+    // ============================================================================
+    const SUBJECTS = [
+      { id: 'mtk', name: 'Matematika', icon: '➗', bg: '#1D4ED8', light: '#DBEAFE', border: '#93C5FD', text: '#1E3A8A' },
+      { id: 'bindo', name: 'B. Indonesia', icon: '📖', bg: '#DC2626', light: '#FEE2E2', border: '#FCA5A5', text: '#7F1D1D' },
+      { id: 'ipas', name: 'IPAS', icon: '🔬', bg: '#059669', light: '#D1FAE5', border: '#6EE7B7', text: '#064E3B' },
+      { id: 'pancasila', name: 'Pend. Pancasila', icon: '🦅', bg: '#B45309', light: '#FEF3C7', border: '#FCD34D', text: '#78350F' },
+      { id: 'senirupa', name: 'Seni Rupa', icon: '🎨', bg: '#7C3AED', light: '#EDE9FE', border: '#C4B5FD', text: '#4C1D95' },
+      { id: 'senitari', name: 'Seni Tari', icon: '💃', bg: '#DB2777', light: '#FCE7F3', border: '#F9A8D4', text: '#831843' },
+      { id: 'bing', name: 'B. Inggris', icon: '🇬🇧', bg: '#0284C7', light: '#E0F2FE', border: '#7DD3FC', text: '#0C4A6E' },
+      { id: 'lampung', name: 'B. Lampung', icon: '📜', bg: '#0D9488', light: '#CCFBF1', border: '#5EEAD4', text: '#134E4A' },
+      { id: 'pjok', name: 'PJOK', icon: '⚽', bg: '#EA580C', light: '#FFEDD5', border: '#FDBA74', text: '#7C2D12' },
+      { id: 'agama', name: 'Pend. Agama', icon: '🕌', bg: '#15803D', light: '#DCFCE7', border: '#86EFAC', text: '#14532D' }
+    ];
+
+    function getSubject(subjectId) {
+      return SUBJECTS.find(s => s.id === subjectId) || SUBJECTS[0];
+    }
+
+    // ============================================================================
+    // 3. DEFAULT QUESTIONS BANK (KHUSUS KELAS 4 SD KURIKULUM MERDEKA FASE B)
+    // ============================================================================
+    const DEFAULT_QUESTIONS = [
+      { id: 'q_mtk_1', subjectId: 'mtk', text: 'Pecahan yang senilai dengan 2/4 adalah ...', options: ['1/2', '2/3', '3/4', '1/4'], answer: 0, explanation: '2/4 disederhanakan dengan membagi pembilang dan penyebut dengan 2 menjadi 1/2.' },
+      { id: 'q_mtk_2', subjectId: 'mtk', text: 'Sebuah persegi panjang memiliki panjang 12 cm dan lebar 5 cm. Kelilingnya adalah ...', options: ['17 cm', '34 cm', '60 cm', '24 cm'], answer: 1, explanation: 'Keliling persegi panjang = 2 × (12 + 5) = 2 × 17 = 34 cm.' },
+      { id: 'q_mtk_3', subjectId: 'mtk', text: 'Hasil dari 2.450 + 1.375 adalah ...', options: ['3.725', '3.825', '3.815', '3.925'], answer: 1, explanation: '2.450 + 1.375 = 3.825.' },
+      { id: 'q_mtk_4', subjectId: 'mtk', text: 'Luas persegi dengan panjang sisi 9 cm adalah ...', options: ['36 cm²', '18 cm²', '81 cm²', '72 cm²'], answer: 2, explanation: 'Luas persegi = sisi × sisi = 9 × 9 = 81 cm².' },
+      { id: 'q_bi_1', subjectId: 'bindo', text: 'Kalimat yang memerlukan objek agar maknanya lengkap disebut kalimat ...', options: ['Intransitif', 'Transitif', 'Tanya', 'Perintah'], answer: 1, explanation: 'Kalimat transitif adalah kalimat yang memiliki unsur Subjek, Predikat, dan Objek (S-P-O).' },
+      { id: 'q_bi_2', subjectId: 'bindo', text: 'Manakah yang merupakan contoh kalimat intransitif?', options: ['Raffi membaca buku cerita.', 'Ibu memasak sayur bayam.', 'Adik tertidur pulas di kamar.', 'Bima menendang bola.'], answer: 2, explanation: '"Adik tertidur pulas di kamar" tidak memerlukan objek (S-P-K), sehingga termasuk kalimat intransitif.' },
+      { id: 'q_bi_3', subjectId: 'bindo', text: 'Tanda baca yang digunakan di akhir kalimat seru atau perintah adalah ...', options: ['Tanda tanya (?)', 'Tanda seru (!)', 'Tanda koma (,)', 'Tanda titik dua (:)'], answer: 1, explanation: 'Kalimat perintah atau seruan diakhiri dengan tanda seru (!).' },
+      { id: 'q_ipas_1', subjectId: 'ipas', text: 'Perubahan wujud benda dari cair menjadi gas disebut ...', options: ['Membeku', 'Mencair', 'Menguap', 'Menyublim'], answer: 2, explanation: 'Contoh menguap adalah air yang dipanaskan hingga mendidih berubah menjadi uap air.' },
+      { id: 'q_ipas_2', subjectId: 'ipas', text: 'Bagian tumbuhan yang berfungsi menyerap air dan zat hara dari dalam tanah adalah ...', options: ['Daun', 'Batang', 'Akar', 'Bunga'], answer: 2, explanation: 'Akar berfungsi menyerap air dan mineral dari tanah serta memperkokoh berdirinya tumbuhan.' },
+      { id: 'q_ipas_3', subjectId: 'ipas', text: 'Gaya yang menyebabkan buah mangga jatuh ke bawah menuju tanah adalah gaya ...', options: ['Gaya gesek', 'Gaya magnet', 'Gaya gravitasi bumi', 'Gaya pegas'], answer: 2, explanation: 'Gaya gravitasi bumi menarik semua benda menuju pusat bumi.' },
+      { id: 'q_pp_1', subjectId: 'pancasila', text: 'Musyawarah untuk mencapai mufakat merupakan pengamalan Pancasila sila ke-...', options: ['Kedua', 'Ketiga', 'Keempat', 'Kelima'], answer: 2, explanation: 'Sila ke-4 berbunyi Kerakyatan yang dipimpin oleh hikmat kebijaksanaan dalam permusyawaratan/perwakilan.' },
+      { id: 'q_pp_2', subjectId: 'pancasila', text: 'Semboyan bangsa Indonesia yang tertulis pada pita burung Garuda adalah ...', options: ['Tut Wuri Handayani', 'Bhinneka Tunggal Ika', 'Bersatu Kita Teguh', 'Garuda Pancasila'], answer: 1, explanation: 'Bhinneka Tunggal Ika berarti berbeda-beda tetapi tetap satu jua.' },
+      { id: 'q_sr_1', subjectId: 'senirupa', text: 'Warna primer (warna dasar) terdiri atas ...', options: ['Merah, Kuning, Biru', 'Hijau, Ungu, Oranye', 'Hitam, Putih, Abu-abu', 'Merah, Hijau, Kuning'], answer: 0, explanation: 'Merah, kuning, dan biru adalah tiga warna primer yang tidak dapat dihasilkan dari campuran warna lain.' },
+      { id: 'q_sr_2', subjectId: 'senirupa', text: 'Tekstur permukaan benda yang terasa kasar atau halus saat diraba disebut tekstur ...', options: ['Semu', 'Nyata', 'Maya', 'Bayangan'], answer: 1, explanation: 'Tekstur nyata adalah tekstur yang nilai raba dan penglihatannya sama (misalnya amplas terasa kasar).' },
+      { id: 'q_st_1', subjectId: 'senitari', text: 'Tari Sigeh Pengunten berasal dari daerah ...', options: ['Jawa Barat', 'Lampung', 'Sumatera Barat', 'Bali'], answer: 1, explanation: 'Tari Sigeh Pengunten adalah tari tradisional penyambutan tamu agung dari Provinsi Lampung.' },
+      { id: 'q_st_2', subjectId: 'senitari', text: 'Unsur utama dalam seni tari adalah ...', options: ['Suara musik', 'Gerak tubuh yang berirama', 'Panggung megah', 'Lampu warna-warni'], answer: 1, explanation: 'Gerak tubuh manusia yang ritmis dan estetis merupakan unsur paling utama dalam seni tari.' },
+      { id: 'q_en_1', subjectId: 'bing', text: 'What is "Seventy-five" in numbers?', options: ['57', '75', '65', '85'], answer: 1, explanation: 'Seventy = 70, five = 5, so seventy-five is 75.' },
+      { id: 'q_en_2', subjectId: 'bing', text: 'Raffi is hungry. He goes to the ... to buy fried rice.', options: ['Library', 'Canteen', 'Bathroom', 'Garden'], answer: 1, explanation: 'Canteen (kantin) adalah tempat membeli makanan di sekolah.' },
+      { id: 'q_lpg_1', subjectId: 'lampung', text: 'Aksara dasar (Induk Huruf) dalam Had Lampung berjumlah ...', options: ['18 huruf', '20 huruf', '22 huruf', '26 huruf'], answer: 1, explanation: 'Kelabai Surat (induk aksara Lampung) berjumlah 20 huruf: Ka, Ga, Nga, Pa, Ba, Ma, Ta, Da, Na, Ca, Ja, Nya, Ya, A, La, Ra, Sa, Wa, Ha, Gha.' },
+      { id: 'q_lpg_2', subjectId: 'lampung', text: 'Dalam bahasa Lampung, kata "Terima kasih" diucapkan ...', options: ['Tabik pun', 'Terima kasih / Sikam ngucapko terima kasih', 'Apa kabar', 'Selamat pagi'], answer: 1, explanation: 'Ungkapan terima kasih dalam bahasa Lampung adalah "Terima kasih" atau "Sikam ngucapko terima kasih".' },
+      { id: 'q_pjok_1', subjectId: 'pjok', text: 'Gerak berpindah tempat seperti berjalan, berlari, dan melompat disebut gerak ...', options: ['Non-lokomotor', 'Lokomotor', 'Manipulatif', 'Statis'], answer: 1, explanation: 'Gerak lokomotor adalah gerak tubuh yang ditandai dengan perpindahan tempat dari satu titik ke titik lain.' },
+      { id: 'q_pjok_2', subjectId: 'pjok', text: 'Sebelum melakukan olahraga inti sebaiknya kita melakukan ... agar otot tidak cedera.', options: ['Pendinginan', 'Pemanasan', 'Tidur siang', 'Makan banyak'], answer: 1, explanation: 'Pemanasan (warming up) meningkatkan suhu tubuh dan kelenturan otot sebelum berolahraga.' },
+      { id: 'q_agm_1', subjectId: 'agama', text: 'Berperilaku jujur, amanah, dan menghormati orang tua serta guru adalah contoh akhlak ...', options: ['Mazmumah (tercela)', 'Mahmudah (terpuji)', 'Sombong', 'Riya'], answer: 1, explanation: 'Akhlak mahmudah adalah sifat dan perilaku baik yang terpuji.' },
+      { id: 'q_agm_2', subjectId: 'agama', text: 'Membantu teman yang sedang kesulitan tanpa membeda-bedakan suku dan agama mencerminkan sikap ...', options: ['Toleransi dan tolong-menolong', 'Egois', 'Acuh tak acuh', 'Iri hati'], answer: 0, explanation: 'Hidup rukun dan saling menolong antarsesama merupakan wujud toleransi yang mulia.' }
+    ];
+
+    // ============================================================================
+    // 4. APPLICATION STATE & LOCALSTORAGE PERSISTENCE
+    // ============================================================================
+    const STORAGE_KEY = 'ARENA_BELAJAR_KELAS4_V1';
+
+    const AppState = {
+      session: {
+        role: null,
+        studentId: null,
+        studentTab: 'missions',
+        teacherTab: 'missions',
+        activeQuiz: null,
+        arenaFilter: 'all',
+        resultMissionFilter: 'all',
+        bankSubjectFilter: 'all',
+        manualDraftQuestions: []
+      },
+      data: {
+        settings: {
+          schoolName: 'SD Negeri 2 Bulusari',
+          teacherName: 'Ibu Sari Rahmawati, S.Pd.',
+          teacherUsername: 'guru4',
+          teacherPin: '1234',
+          kktp: 75,
+          soundEnabled: true
+        },
+        students: [
+          { id: 'S401', nisn: '0151234001', username: '0151234001', password: '123', name: 'Raffi Ahmad', badge: 'astronot', photoUrl: '', xp: 540, stars: 18 },
+          { id: 'S402', nisn: '0151234002', username: '0151234002', password: '123', name: 'Zahra Aulia', badge: 'dokter', photoUrl: '', xp: 490, stars: 16 },
+          { id: 'S403', nisn: '0151234003', username: '0151234003', password: '123', name: 'Bima Sakti', badge: 'pemadam', photoUrl: '', xp: 430, stars: 14 },
+          { id: 'S404', nisn: '0151234004', username: '0151234004', password: '123', name: 'Nabila Putri', badge: 'ilmuwan', photoUrl: '', xp: 390, stars: 13 },
+          { id: 'S405', nisn: '0151234005', username: '0151234005', password: '123', name: 'Dimas Pratama', badge: 'pilot', photoUrl: '', xp: 340, stars: 11 },
+          { id: 'S406', nisn: '0151234006', username: '0151234006', password: '123', name: 'Kirana Dewi', badge: 'seniman', photoUrl: '', xp: 310, stars: 10 }
+        ],
+        questions: [...DEFAULT_QUESTIONS],
+        missions: [
+          {
+            id: 'M401',
+            title: 'Misi Pecahan & Bangun Datar',
+            subjectId: 'mtk',
+            dueDate: 'Jumat, Pekan Ini',
+            questionIds: ['q_mtk_1', 'q_mtk_2', 'q_mtk_3', 'q_mtk_4'],
+            createdAt: Date.now() - 86400000
+          },
+          {
+            id: 'M402',
+            title: 'Tantangan Perubahan Wujud Zat',
+            subjectId: 'ipas',
+            dueDate: 'Sabtu, Pekan Ini',
+            questionIds: ['q_ipas_1', 'q_ipas_2', 'q_ipas_3'],
+            createdAt: Date.now() - 43200000
+          }
+        ],
+        submissions: [
+          { id: 'SUB1', studentId: 'S402', mode: 'mission', missionId: 'M401', subjectId: 'mtk', score: 100, correctCount: 4, totalCount: 4, durationSec: 28, answers: [0, 1, 1, 2], timestamp: Date.now() - 36000000 },
+          { id: 'SUB2', studentId: 'S401', mode: 'mission', missionId: 'M401', subjectId: 'mtk', score: 100, correctCount: 4, totalCount: 4, durationSec: 32, answers: [0, 1, 1, 2], timestamp: Date.now() - 32000000 },
+          { id: 'SUB3', studentId: 'S403', mode: 'mission', missionId: 'M401', subjectId: 'mtk', score: 75, correctCount: 3, totalCount: 4, durationSec: 41, answers: [0, 1, 0, 2], timestamp: Date.now() - 28000000 },
+          { id: 'SUB4', studentId: 'S404', mode: 'mission', missionId: 'M402', subjectId: 'ipas', score: 100, correctCount: 3, totalCount: 3, durationSec: 24, answers: [2, 2, 2], timestamp: Date.now() - 18000000 }
+        ]
+      },
+      load() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed && parsed.settings && Array.isArray(parsed.students)) {
+              this.data = {
+                ...this.data,
+                ...parsed,
+                settings: { ...this.data.settings, ...parsed.settings }
+              };
+              // Pastikan seluruh data siswa lama memiliki field NISN
+              this.data.students = this.data.students.map((stu, idx) => {
+                const nisnVal = (stu.nisn || stu.username || ('0151234' + String(idx + 1).padStart(3, '0'))).toString().trim();
+                return {
+                  ...stu,
+                  nisn: nisnVal,
+                  username: nisnVal
+                };
+              });
+            }
+          }
+        } catch (e) {}
+      },
+      save() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
+        } catch (e) {
+          showToast('Penyimpanan penuh. Coba hapus sebagian riwayat atau gunakan foto lebih kecil.', 'error');
+        }
+      },
+      getCurrentStudent() {
+        return this.data.students.find(s => s.id === this.session.studentId) || null;
+      }
+    };
+
+    // ============================================================================
+    // 5. UI HELPERS (SANITIZER, TOAST, MODAL, CONFETTI, MISSION SHARE CODEC)
+    // ============================================================================
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const styles = {
+        success: 'bg-emerald-700 border-emerald-950 text-white',
+        error: 'bg-rose-700 border-rose-950 text-white',
+        info: 'bg-slate-900 border-slate-950 text-white'
+      };
+      const icons = { success: '✅', error: '⚠️', info: '💡' };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto border-2 border-b-4 rounded-2xl px-4 py-3 shadow-xl flex items-center gap-2.5 text-xs sm:text-sm font-extrabold animate-pop ${styles[type] || styles.info}`;
+      toast.innerHTML = `<span class="text-base shrink-0">${icons[type] || '💡'}</span><span class="flex-1">${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3200);
+    }
+
+    function openModal(htmlContent) {
+      const backdrop = document.getElementById('modal-backdrop');
+      const box = document.getElementById('modal-box');
+      if (!backdrop || !box) return;
+      box.innerHTML = htmlContent;
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById('modal-backdrop');
+      if (!backdrop) return;
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+    }
+
+    function launchConfetti() {
+      const colors = ['#1D4ED8', '#047857', '#F59E0B', '#DC2626', '#7C3AED', '#EC4899'];
+      for (let i = 0; i < 42; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = `${Math.random() * 100}vw`;
+        piece.style.backgroundColor = colors[i % colors.length];
+        piece.style.borderRadius = i % 2 === 0 ? '50%' : '3px';
+        piece.style.animationDuration = `${1.4 + Math.random() * 1.4}s`;
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 3000);
+      }
+    }
+
+    function encodeMissionCode(mission) {
+      const qs = mission.questionIds
+        .map(id => AppState.data.questions.find(q => q.id === id))
+        .filter(Boolean);
+      const payload = {
+        v: 1,
+        m: { id: mission.id, title: mission.title, subjectId: mission.subjectId, dueDate: mission.dueDate || '' },
+        q: qs
+      };
+      const jsonStr = JSON.stringify(payload);
+      const b64 = btoa(unescape(encodeURIComponent(jsonStr)));
+      return `ABK4:${b64}`;
+    }
+
+    function importMissionFromCode(rawInput) {
+      SoundFX.click();
+      const trimmed = (rawInput || '').trim();
+      const match = trimmed.match(/ABK4:([A-Za-z0-9+/=]+)/);
+      if (!match) {
+        showToast('Kode misi tidak valid. Pastikan diawali ABK4:...', 'error');
+        return;
+      }
+      try {
+        const jsonStr = decodeURIComponent(escape(atob(match[1])));
+        const payload = JSON.parse(jsonStr);
+        if (!payload || !payload.m || !Array.isArray(payload.q)) throw new Error('Format misi rusak');
+        const qIds = [];
+        payload.q.forEach(item => {
+          if (!AppState.data.questions.some(existing => existing.id === item.id)) {
+            AppState.data.questions.push(item);
+          }
+          qIds.push(item.id);
+        });
+        const existingIdx = AppState.data.missions.findIndex(m => m.id === payload.m.id);
+        const missionObj = {
+          id: payload.m.id,
+          title: payload.m.title,
+          subjectId: payload.m.subjectId,
+          dueDate: payload.m.dueDate || '',
+          questionIds: qIds,
+          createdAt: Date.now()
+        };
+        if (existingIdx >= 0) AppState.data.missions[existingIdx] = missionObj;
+        else AppState.data.missions.unshift(missionObj);
+        AppState.save();
+        SoundFX.correct();
+        showToast(`Misi "${missionObj.title}" berhasil dimuat!`, 'success');
+        renderApp();
+      } catch (e) {
+        showToast('Gagal membaca kode misi. Periksa kembali teks yang disalin.', 'error');
+      }
+    }
+
+    function copyTextToClipboard(text, successMsg = 'Teks berhasil disalin!') {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        SoundFX.click();
+        showToast(successMsg, 'success');
+      } catch (e) {
+        showToast('Gagal menyalin teks otomatis.', 'error');
+      }
+    }
+
+    // ============================================================================
+    // 6. UNIFIED SINGLE LOGIN SCREEN (AUTOMATICALLY ROUTES STUDENT OR TEACHER)
+    // ============================================================================
+    function renderLoginScreen() {
+      const s = AppState.data.settings;
+      const sampleStudents = AppState.data.students.slice(0, 4);
+
+      return `
+        <div class="min-h-screen flex flex-col justify-center items-center p-4 sm:p-6">
+          <div class="max-w-md w-full space-y-5 animate-pop">
+            <div class="text-center space-y-2">
+              <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold border-2 border-amber-600 shadow-xs">
+                <span>🏆</span>
+                <span>KURIKULUM MERDEKA • KHUSUS KELAS 4 SD</span>
+              </div>
+              <h1 class="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">
+                Arena Belajar <span class="text-blue-700">Kelas 4</span>
+              </h1>
+              <p class="text-xs sm:text-sm font-bold text-slate-600">
+                ${escapeHtml(s.schoolName)} • Portal Misi PR Digital & Rank Arena
+              </p>
+            </div>
+
+            <form onsubmit="handleUnifiedLogin(event)" class="card-game p-5 sm:p-7 space-y-4 shadow-lg">
+              <div class="text-center border-b-2 border-slate-100 pb-3">
+                <h2 class="text-lg font-bold text-slate-900">🔐 Masuk ke Arena</h2>
+                <p class="text-xs font-semibold text-slate-500">Siswa login menggunakan <b>NISN terdaftar</b> • Guru menggunakan Username</p>
+              </div>
+
+              <div>
+                <label class="block text-xs font-extrabold text-slate-700 mb-1.5">NISN Siswa / Username Guru</label>
+                <input id="login-username" type="text" autocomplete="username" required placeholder="Contoh: 0151234001 atau guru4"
+                  class="w-full px-4 py-3 rounded-2xl border-2 border-slate-300 text-sm font-extrabold text-slate-900 outline-none focus:border-blue-600" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-extrabold text-slate-700 mb-1.5">Password / PIN</label>
+                <div class="relative">
+                  <input id="login-password" type="password" autocomplete="current-password" required placeholder="Masukkan password..."
+                    class="w-full px-4 py-3 pr-12 rounded-2xl border-2 border-slate-300 text-sm font-extrabold text-slate-900 outline-none focus:border-blue-600" />
+                  <button type="button" onclick="toggleLoginPassword()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 text-sm font-bold px-2 py-1 cursor-pointer" title="Lihat Password">
+                    👁️
+                  </button>
+                </div>
+              </div>
+
+              <button type="submit" class="btn-3d w-full py-3.5 rounded-2xl bg-blue-700 border-blue-950 text-white font-extrabold text-sm sm:text-base cursor-pointer shadow-md">
+                🚀 Masuk Sekarang
+              </button>
+
+              <!-- Tombol Install PWA di HP (muncul otomatis atau lewat panduan) -->
+              <button type="button" id="pwa-install-btn" onclick="triggerPwaInstall()"
+                class="hidden btn-3d w-full py-2.5 rounded-2xl bg-emerald-600 border-emerald-900 text-white font-extrabold text-xs cursor-pointer">
+                📲 Pasang Aplikasi di HP (Mode Layar Penuh)
+              </button>
+
+              <div class="pt-3 border-t-2 border-slate-100 space-y-2">
+                <div class="text-[11px] font-extrabold text-slate-500 text-center uppercase">Klik Cepat Akun Uji Coba Kelas 4:</div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" onclick="quickFillLogin('${escapeHtml(s.teacherUsername)}', '${escapeHtml(s.teacherPin)}')"
+                    class="p-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-left cursor-pointer">
+                    <div class="text-xs font-extrabold text-amber-950">👩‍🏫 Akun Guru</div>
+                    <div class="text-[10px] font-bold text-amber-800">${escapeHtml(s.teacherUsername)} / ${escapeHtml(s.teacherPin)}</div>
+                  </button>
+                  ${sampleStudents.slice(0, 3).map(stu => `
+                    <button type="button" onclick="quickFillLogin('${escapeHtml(stu.nisn || stu.username)}', '${escapeHtml(stu.password)}')"
+                      class="p-2 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-left flex items-center gap-2 cursor-pointer">
+                      ${renderStudentAvatarHtml(stu, 'w-8 h-8')}
+                      <div class="min-w-0">
+                        <div class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(stu.name.split(' ')[0])}</div>
+                        <div class="text-[10px] font-bold text-blue-700 truncate">${escapeHtml(stu.nisn || stu.username)} / ${escapeHtml(stu.password)}</div>
+                      </div>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleLoginPassword() {
+      const inp = document.getElementById('login-password');
+      if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    function quickFillLogin(user, pass) {
+      SoundFX.click();
+      const uEl = document.getElementById('login-username');
+      const pEl = document.getElementById('login-password');
+      if (uEl) uEl.value = user;
+      if (pEl) pEl.value = pass;
+    }
+
+    function handleUnifiedLogin(event) {
+      if (event) event.preventDefault();
+      SoundFX.init();
+      const rawUser = (document.getElementById('login-username')?.value || '').trim().toLowerCase();
+      const rawPass = (document.getElementById('login-password')?.value || '').trim();
+      const s = AppState.data.settings;
+
+      if (rawUser === s.teacherUsername.toLowerCase() && rawPass === s.teacherPin) {
+        AppState.session.role = 'teacher';
+        AppState.session.teacherTab = 'missions';
+        SoundFX.victory();
+        showToast(`Selamat datang di Portal Guru, ${s.teacherName}!`, 'success');
+        renderApp();
+        return;
+      }
+
+      // Login siswa HANYA menggunakan NISN yang terdaftar di data siswa
+      const matchedStudent = AppState.data.students.find(
+        stu => (stu.nisn || '').toString().trim().toLowerCase() === rawUser && stu.password === rawPass
+      );
+
+      if (matchedStudent) {
+        AppState.session.role = 'student';
+        AppState.session.studentId = matchedStudent.id;
+        AppState.session.studentTab = 'missions';
+        AppState.session.activeQuiz = null;
+        SoundFX.victory();
+        showToast(`Semangat belajar, ${matchedStudent.name}!`, 'success');
+        renderApp();
+        return;
+      }
+
+      SoundFX.wrong();
+      showToast('NISN tidak terdaftar atau Password salah. Pastikan menggunakan NISN yang ada di data siswa!', 'error');
+    }
+
+    function logoutAccount() {
+      SoundFX.click();
+      AppState.session.role = null;
+      AppState.session.studentId = null;
+      AppState.session.activeQuiz = null;
+      renderApp();
+    }
+
+    // ============================================================================
+    // 8. STUDENT PORTAL (MISSIONS, 10-SUBJECT PRACTICE, 3D AVATAR & QUIZ ENGINE)
+    // ============================================================================
+    function renderStudentDashboard() {
+      const student = AppState.getCurrentStudent();
+      if (!student) {
+        AppState.session.role = null;
+        return renderLoginScreen();
+      }
+
+      if (AppState.session.activeQuiz) {
+        return renderActiveQuizScreen(student);
+      }
+
+      const tab = AppState.session.studentTab;
+      const level = Math.floor((student.xp || 0) / 100) + 1;
+      const xpProgress = (student.xp || 0) % 100;
+      const tier = getLevelTierFrame(student.xp || 0);
+
+      return `
+        <div class="min-h-screen flex flex-col pb-24 sm:pb-8">
+          <header class="bg-blue-800 text-white sticky top-0 z-30 shadow-md">
+            <div class="max-w-5xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                <button onclick="openAvatarModal('${student.id}')" class="shrink-0 cursor-pointer relative group" title="Ubah Foto atau Karakter 2D">
+                  ${renderStudentAvatarHtml(student, 'w-12 h-12 sm:w-14 sm:h-14')}
+                  <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-amber-400 text-slate-950 text-[10px] flex items-center justify-center border border-white shadow-xs">📷</span>
+                </button>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <h1 class="text-sm sm:text-lg font-bold truncate">${escapeHtml(student.name)}</h1>
+                    <span class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-950 text-amber-300">
+                      Kelas 4
+                    </span>
+                  </div>
+                  <div class="text-[11px] font-bold text-blue-200 truncate">
+                    Lv.${level} • ${tier.label}
+                  </div>
+                  <div class="w-32 sm:w-44 h-2 bg-blue-950 rounded-full overflow-hidden mt-1">
+                    <div class="h-full bg-amber-400 rounded-full" style="width:${xpProgress}%"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 shrink-0">
+                <div class="hidden md:flex items-center gap-2 bg-blue-900/80 px-3 py-1.5 rounded-xl border border-blue-700 text-xs font-extrabold">
+                  <span>⭐ ${student.stars || 0}</span>
+                  <span>•</span>
+                  <span>⚡ ${student.xp || 0} XP</span>
+                </div>
+                <button onclick="logoutAccount()" class="btn-3d bg-rose-600 border-rose-900 text-white px-2.5 sm:px-3 py-2 rounded-xl text-xs font-extrabold cursor-pointer">
+                  Keluar
+                </button>
+              </div>
+            </div>
+
+            <div class="hidden sm:block bg-blue-900 border-t border-blue-700">
+              <div class="max-w-5xl mx-auto px-6 py-2 flex gap-2">
+                <button onclick="setStudentTab('missions')" class="px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${tab === 'missions' ? 'bg-amber-400 text-slate-950' : 'text-blue-100 hover:bg-blue-800'}">
+                  🎯 Misi PR Guru (${AppState.data.missions.length})
+                </button>
+                <button onclick="setStudentTab('practice')" class="px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${tab === 'practice' ? 'bg-amber-400 text-slate-950' : 'text-blue-100 hover:bg-blue-800'}">
+                  📚 Latihan 10 Mapel
+                </button>
+                <button onclick="setStudentTab('arena')" class="px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${tab === 'arena' ? 'bg-amber-400 text-slate-950' : 'text-blue-100 hover:bg-blue-800'}">
+                  🏆 Rank Arena
+                </button>
+              </div>
+            </div>
+          </header>
+
+          <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-5">
+            ${tab === 'missions' ? renderStudentMissionsTab(student) : ''}
+            ${tab === 'practice' ? renderStudentPracticeTab() : ''}
+            ${tab === 'arena' ? renderRankArenaTab(student.id) : ''}
+          </main>
+
+          <nav class="sm:hidden fixed bottom-0 inset-x-0 bg-white border-t-2 border-slate-200 z-30 grid grid-cols-3 gap-1 p-1.5 shadow-lg">
+            <button onclick="setStudentTab('missions')" class="py-2 rounded-xl flex flex-col items-center text-[11px] font-extrabold cursor-pointer ${tab === 'missions' ? 'bg-blue-700 text-white' : 'text-slate-600'}">
+              <span class="text-base">🎯</span>
+              <span>Misi PR</span>
+            </button>
+            <button onclick="setStudentTab('practice')" class="py-2 rounded-xl flex flex-col items-center text-[11px] font-extrabold cursor-pointer ${tab === 'practice' ? 'bg-blue-700 text-white' : 'text-slate-600'}">
+              <span class="text-base">📚</span>
+              <span>Latihan</span>
+            </button>
+            <button onclick="setStudentTab('arena')" class="py-2 rounded-xl flex flex-col items-center text-[11px] font-extrabold cursor-pointer ${tab === 'arena' ? 'bg-blue-700 text-white' : 'text-slate-600'}">
+              <span class="text-base">🏆</span>
+              <span>Rank Arena</span>
+            </button>
+          </nav>
+        </div>
+      `;
+    }
+
+    function setStudentTab(tab) {
+      SoundFX.click();
+      AppState.session.studentTab = tab;
+      renderApp();
+    }
+
+    function renderStudentMissionsTab(student) {
+      const missions = AppState.data.missions;
+      const kktp = AppState.data.settings.kktp;
+
+      return `
+        <div class="space-y-5 animate-pop">
+          <div class="card-game p-4 sm:p-5 bg-amber-50 border-amber-300 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm sm:text-base font-bold text-amber-950">📲 Punya Kode Misi PR dari WhatsApp Guru?</h2>
+              <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-amber-200 text-amber-900">ABK4</span>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="student-import-code" type="text" placeholder="Tempel kode misi ABK4:... di sini"
+                class="flex-1 px-3.5 py-2.5 rounded-xl border-2 border-amber-300 bg-white text-xs font-bold outline-none focus:border-blue-600" />
+              <button onclick="importMissionFromCode(document.getElementById('student-import-code').value)"
+                class="btn-3d px-4 py-2.5 rounded-xl bg-amber-500 border-amber-700 text-slate-950 font-extrabold text-xs cursor-pointer shrink-0">
+                📥 Muat Misi
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900 mb-3">🎯 Daftar Misi PR Kelas 4 (${missions.length})</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${missions.map(m => {
+                const subj = getSubject(m.subjectId);
+                const mySubs = AppState.data.submissions.filter(s => s.studentId === student.id && s.missionId === m.id);
+                const bestSub = mySubs.length > 0
+                  ? mySubs.reduce((a, b) => (b.score > a.score || (b.score === a.score && b.durationSec < a.durationSec)) ? b : a)
+                  : null;
+                const passed = bestSub && bestSub.score >= kktp;
+
+                return `
+                  <div class="card-game p-4 sm:p-5 flex flex-col justify-between gap-4">
+                    <div class="space-y-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-extrabold" style="background-color:${subj.light}; color:${subj.text};">
+                          ${subj.icon} ${escapeHtml(subj.name)}
+                        </span>
+                        ${bestSub
+                          ? `<span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${passed ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                              Nilai: ${bestSub.score} (${bestSub.durationSec}d)
+                            </span>`
+                          : `<span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-blue-100 text-blue-800">Baru</span>`
+                        }
+                      </div>
+                      <h3 class="text-base sm:text-lg font-bold text-slate-900">${escapeHtml(m.title)}</h3>
+                      <p class="text-xs font-bold text-slate-500">
+                        📝 ${m.questionIds.length} Soal Pilihan Ganda ${m.dueDate ? `• ⏰ ${escapeHtml(m.dueDate)}` : ''}
+                      </p>
+                    </div>
+
+                    <button onclick="startMissionQuiz('${m.id}')"
+                      class="btn-3d w-full py-3 rounded-2xl text-white font-extrabold text-sm cursor-pointer"
+                      style="background-color:${subj.bg}; border-color:#0F172A;">
+                      ${bestSub ? '🔄 Kerjakan Ulang (Kejar Waktu Tercepat!)' : '▶️ Mulai Misi Sekarang'}
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStudentPracticeTab() {
+      return `
+        <div class="space-y-4 animate-pop">
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">📚 Arena Latihan Mandiri (10 Mapel Kelas 4)</h2>
+            <p class="text-xs font-semibold text-slate-600">Pilih mata pelajaran untuk berlatih soal dan mengumpulkan XP serta Bintang!</p>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            ${SUBJECTS.map(subj => {
+              const qCount = AppState.data.questions.filter(q => q.subjectId === subj.id).length;
+              return `
+                <button onclick="startPracticeQuiz('${subj.id}')"
+                  class="card-game p-4 text-left flex flex-col justify-between gap-3 hover:scale-[1.02] transition cursor-pointer"
+                  style="background-color:${subj.light}; border-color:${subj.border};">
+                  <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-2xl text-white shadow-xs" style="background-color:${subj.bg};">
+                    ${subj.icon}
+                  </div>
+                  <div>
+                    <div class="text-sm font-extrabold leading-tight" style="color:${subj.text};">${escapeHtml(subj.name)}</div>
+                    <div class="text-[11px] font-bold text-slate-600 mt-1">${qCount} Soal Tersedia</div>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function startMissionQuiz(missionId) {
+      SoundFX.click();
+      const mission = AppState.data.missions.find(m => m.id === missionId);
+      if (!mission) return;
+      const qs = mission.questionIds
+        .map(id => AppState.data.questions.find(q => q.id === id))
+        .filter(Boolean);
+      if (qs.length === 0) {
+        showToast('Soal pada misi ini belum tersedia.', 'error');
+        return;
+      }
+      AppState.session.activeQuiz = {
+        mode: 'mission',
+        missionId: mission.id,
+        subjectId: mission.subjectId,
+        title: mission.title,
+        questions: qs,
+        currentIndex: 0,
+        answers: new Array(qs.length).fill(null),
+        startTime: Date.now(),
+        finished: false,
+        resultObj: null
+      };
+      renderApp();
+    }
+
+    function startPracticeQuiz(subjectId) {
+      SoundFX.click();
+      const subj = getSubject(subjectId);
+      const pool = AppState.data.questions.filter(q => q.subjectId === subjectId);
+      if (pool.length === 0) {
+        showToast('Belum ada soal latihan untuk mapel ini.', 'error');
+        return;
+      }
+      const qs = [...pool].sort(() => Math.random() - 0.5).slice(0, 5);
+      AppState.session.activeQuiz = {
+        mode: 'practice',
+        missionId: null,
+        subjectId: subj.id,
+        title: `Latihan ${subj.name}`,
+        questions: qs,
+        currentIndex: 0,
+        answers: new Array(qs.length).fill(null),
+        startTime: Date.now(),
+        finished: false,
+        resultObj: null
+      };
+      renderApp();
+    }
+
+    function renderActiveQuizScreen(student) {
+      const quiz = AppState.session.activeQuiz;
+      const subj = getSubject(quiz.subjectId);
+
+      if (quiz.finished && quiz.resultObj) {
+        const res = quiz.resultObj;
+        const passed = res.score >= AppState.data.settings.kktp;
+        return `
+          <div class="min-h-screen flex items-center justify-center p-4">
+            <div class="card-game max-w-lg w-full p-6 text-center space-y-5 animate-pop">
+              <div class="text-5xl">${passed ? '🏆' : '💪'}</div>
+              <div>
+                <h2 class="text-2xl font-bold text-slate-900">${passed ? 'Hebat! Misi Selesai!' : 'Terus Semangat Berlatih!'}</h2>
+                <p class="text-xs font-bold text-slate-500 mt-1">${escapeHtml(quiz.title)} • ${escapeHtml(student.name)}</p>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2.5">
+                <div class="p-3 rounded-2xl bg-blue-50 border-2 border-blue-200">
+                  <div class="text-[11px] font-extrabold text-blue-700">NILAI AKHIR</div>
+                  <div class="text-2xl font-black text-blue-900">${res.score}</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200">
+                  <div class="text-[11px] font-extrabold text-emerald-700">WAKTU</div>
+                  <div class="text-2xl font-black text-emerald-900">${res.durationSec}d</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-200">
+                  <div class="text-[11px] font-extrabold text-amber-700">HADIAH</div>
+                  <div class="text-lg font-black text-amber-900">+${res.xpEarned} XP</div>
+                </div>
+              </div>
+
+              <div class="text-left space-y-2 max-h-56 overflow-y-auto pr-1 border-t-2 border-slate-100 pt-3">
+                <div class="text-xs font-extrabold text-slate-600 uppercase">Pembahasan Jawaban:</div>
+                ${quiz.questions.map((q, i) => {
+                  const isRight = quiz.answers[i] === q.answer;
+                  return `
+                    <div class="p-3 rounded-xl border ${isRight ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'} text-xs">
+                      <div class="font-extrabold text-slate-900">${i + 1}. ${escapeHtml(q.text)}</div>
+                      <div class="font-bold mt-1 ${isRight ? 'text-emerald-800' : 'text-rose-800'}">
+                        ${isRight ? '✅ Benar:' : '❌ Jawabanmu:'} ${escapeHtml(q.options[quiz.answers[i]])}
+                        ${!isRight ? ` • Kunci: <b>${escapeHtml(q.options[q.answer])}</b>` : ''}
+                      </div>
+                      ${q.explanation ? `<div class="text-[11px] text-slate-600 mt-1">💡 ${escapeHtml(q.explanation)}</div>` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="exitQuizToDashboard('missions')" class="btn-3d py-3 rounded-2xl bg-slate-200 border-slate-400 text-slate-900 font-extrabold text-xs sm:text-sm cursor-pointer">
+                  🏠 Beranda Siswa
+                </button>
+                <button onclick="exitQuizToDashboard('arena')" class="btn-3d py-3 rounded-2xl bg-amber-400 border-amber-600 text-slate-950 font-extrabold text-xs sm:text-sm cursor-pointer">
+                  🏆 Lihat Rank Arena
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      const q = quiz.questions[quiz.currentIndex];
+      const selectedOpt = quiz.answers[quiz.currentIndex];
+      const isLast = quiz.currentIndex === quiz.questions.length - 1;
+      const letters = ['A', 'B', 'C', 'D'];
+
+      return `
+        <div class="min-h-screen flex flex-col justify-between p-3 sm:p-6 max-w-3xl mx-auto w-full">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-3 py-1.5 rounded-full text-xs font-extrabold text-white" style="background-color:${subj.bg};">
+                ${subj.icon} ${escapeHtml(quiz.title)}
+              </span>
+              <button onclick="cancelActiveQuiz()" class="px-3 py-1.5 rounded-xl bg-slate-200 text-slate-700 text-xs font-extrabold cursor-pointer">
+                ✕ Batal
+              </button>
+            </div>
+
+            <div class="flex gap-1.5">
+              ${quiz.questions.map((_, i) => `
+                <div class="h-2 flex-1 rounded-full ${i === quiz.currentIndex ? 'bg-blue-700' : quiz.answers[i] !== null ? 'bg-emerald-500' : 'bg-slate-300'}"></div>
+              `).join('')}
+            </div>
+
+            <div class="card-game p-5 sm:p-7 space-y-5 animate-pop">
+              <div class="text-xs font-extrabold uppercase text-blue-700">
+                Pertanyaan ${quiz.currentIndex + 1} dari ${quiz.questions.length}
+              </div>
+              <h2 class="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+                ${escapeHtml(q.text)}
+              </h2>
+
+              <div class="space-y-2.5">
+                ${q.options.map((opt, idx) => {
+                  const chosen = selectedOpt === idx;
+                  return `
+                    <button type="button" onclick="selectQuizAnswer(${idx})"
+                      class="w-full p-3.5 sm:p-4 rounded-2xl border-2 border-b-4 text-left flex items-center gap-3 transition cursor-pointer ${chosen ? 'bg-blue-700 border-blue-950 text-white' : 'bg-white border-slate-300 hover:border-blue-500 text-slate-900'}">
+                      <span class="w-8 h-8 rounded-xl flex items-center justify-center font-extrabold text-xs shrink-0 ${chosen ? 'bg-amber-400 text-slate-950' : 'bg-slate-100 text-slate-700'}">
+                        ${letters[idx]}
+                      </span>
+                      <span class="text-sm sm:text-base font-extrabold">${escapeHtml(opt)}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 pt-4">
+            <button onclick="prevQuizQuestion()" ${quiz.currentIndex === 0 ? 'disabled' : ''}
+              class="btn-3d px-5 py-3 rounded-2xl bg-slate-200 border-slate-400 text-slate-800 font-extrabold text-xs sm:text-sm disabled:opacity-40 cursor-pointer">
+              ← Sebelumnya
+            </button>
+            ${isLast
+              ? `<button onclick="submitActiveQuiz()" class="btn-3d flex-1 py-3.5 rounded-2xl bg-emerald-600 border-emerald-900 text-white font-extrabold text-sm sm:text-base cursor-pointer">
+                  ✅ Selesai & Kumpulkan Nilai
+                </button>`
+              : `<button onclick="nextQuizQuestion()" class="btn-3d flex-1 py-3.5 rounded-2xl bg-blue-700 border-blue-950 text-white font-extrabold text-sm sm:text-base cursor-pointer">
+                  Soal Berikutnya →
+                </button>`
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function selectQuizAnswer(optIdx) {
+      SoundFX.click();
+      const quiz = AppState.session.activeQuiz;
+      if (!quiz) return;
+      quiz.answers[quiz.currentIndex] = optIdx;
+      renderApp();
+    }
+
+    function prevQuizQuestion() {
+      SoundFX.click();
+      const quiz = AppState.session.activeQuiz;
+      if (quiz && quiz.currentIndex > 0) {
+        quiz.currentIndex--;
+        renderApp();
+      }
+    }
+
+    function nextQuizQuestion() {
+      SoundFX.click();
+      const quiz = AppState.session.activeQuiz;
+      if (quiz && quiz.currentIndex < quiz.questions.length - 1) {
+        quiz.currentIndex++;
+        renderApp();
+      }
+    }
+
+    function cancelActiveQuiz() {
+      SoundFX.click();
+      AppState.session.activeQuiz = null;
+      renderApp();
+    }
+
+    function submitActiveQuiz() {
+      const quiz = AppState.session.activeQuiz;
+      const student = AppState.getCurrentStudent();
+      if (!quiz || !student) return;
+
+      const unanswered = quiz.answers.findIndex(a => a === null);
+      if (unanswered !== -1) {
+        showToast(`Soal nomor ${unanswered + 1} belum dijawab!`, 'error');
+        quiz.currentIndex = unanswered;
+        renderApp();
+        return;
+      }
+
+      const durationSec = Math.max(3, Math.round((Date.now() - quiz.startTime) / 1000));
+      let correctCount = 0;
+      quiz.questions.forEach((q, idx) => {
+        if (quiz.answers[idx] === q.answer) correctCount++;
+      });
+
+      const score = Math.round((correctCount / quiz.questions.length) * 100);
+      const xpEarned = correctCount * 20 + (score === 100 ? 30 : 10);
+      const starsEarned = score >= 90 ? 3 : score >= 75 ? 2 : 1;
+
+      student.xp = (student.xp || 0) + xpEarned;
+      student.stars = (student.stars || 0) + starsEarned;
+
+      AppState.data.submissions.push({
+        id: 'SUB_' + Date.now(),
+        studentId: student.id,
+        mode: quiz.mode,
+        missionId: quiz.missionId,
+        subjectId: quiz.subjectId,
+        score,
+        correctCount,
+        totalCount: quiz.questions.length,
+        durationSec,
+        answers: [...quiz.answers],
+        timestamp: Date.now()
+      });
+      AppState.save();
+
+      quiz.finished = true;
+      quiz.resultObj = { score, correctCount, durationSec, xpEarned, starsEarned };
+
+      if (score >= AppState.data.settings.kktp) {
+        SoundFX.victory();
+        launchConfetti();
+      } else {
+        SoundFX.click();
+      }
+      renderApp();
+    }
+
+    function exitQuizToDashboard(tab) {
+      SoundFX.click();
+      AppState.session.activeQuiz = null;
+      AppState.session.studentTab = tab;
+      renderApp();
+    }
+
+    // ============================================================================
+    // 9. RANK ARENA (HIGHEST SCORE + FASTEST TIME LEADERBOARD)
+    // ============================================================================
+    function renderRankArenaTab(highlightStudentId = null) {
+      const filter = AppState.session.arenaFilter;
+      const missions = AppState.data.missions;
+
+      const leaderboard = AppState.data.students.map(stu => {
+        let subs = AppState.data.submissions.filter(s => s.studentId === stu.id);
+        if (filter !== 'all') subs = subs.filter(s => s.missionId === filter);
+        if (subs.length === 0) return { student: stu, bestScore: 0, fastestSec: 9999, attempts: 0 };
+        const best = subs.reduce((a, b) => {
+          if (b.score !== a.score) return b.score > a.score ? b : a;
+          return b.durationSec < a.durationSec ? b : a;
+        });
+        return { student: stu, bestScore: best.score, fastestSec: best.durationSec, attempts: subs.length };
+      }).sort((a, b) => {
+        if (b.bestScore !== a.bestScore) return b.bestScore - a.bestScore;
+        if (a.fastestSec !== b.fastestSec) return a.fastestSec - b.fastestSec;
+        return (b.student.xp || 0) - (a.student.xp || 0);
+      });
+
+      const top3 = leaderboard.slice(0, 3);
+
+      return `
+        <div class="space-y-5 animate-pop">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900">🏆 Rank Arena Kelas 4</h2>
+              <p class="text-xs font-semibold text-slate-600">Diurutkan berdasarkan <b>Nilai Tertinggi</b> lalu <b>Waktu Tercepat</b>!</p>
+            </div>
+            <select onchange="setArenaFilter(this.value)" class="px-3.5 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-xs font-extrabold text-slate-800 outline-none">
+              <option value="all" ${filter === 'all' ? 'selected' : ''}>🌟 Semua Misi & Latihan</option>
+              ${missions.map(m => `<option value="${m.id}" ${filter === m.id ? 'selected' : ''}>🎯 ${escapeHtml(m.title)}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 sm:gap-4 items-end pt-2">
+            ${[1, 0, 2].map(idx => {
+              const item = top3[idx];
+              if (!item) return '<div></div>';
+              const rankNum = idx + 1;
+              const isFirst = rankNum === 1;
+              const medal = rankNum === 1 ? '🥇' : rankNum === 2 ? '🥈' : '🥉';
+              const cardBg = rankNum === 1 ? 'bg-amber-100 border-amber-400' : rankNum === 2 ? 'bg-slate-100 border-slate-300' : 'bg-orange-100 border-orange-300';
+              return `
+                <div class="card-game p-3 sm:p-4 text-center flex flex-col items-center gap-2 ${cardBg} ${isFirst ? 'sm:py-6 shadow-md' : ''}">
+                  <div class="text-2xl sm:text-3xl">${medal}</div>
+                  ${renderStudentAvatarHtml(item.student, isFirst ? 'w-14 h-14 sm:w-16 sm:h-16' : 'w-11 h-11 sm:w-14 sm:h-14')}
+                  <div class="w-full min-w-0">
+                    <div class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${escapeHtml(item.student.name)}</div>
+                    <div class="text-[11px] font-bold text-slate-700 mt-0.5">
+                      ${item.attempts > 0 ? `Nilai ${item.bestScore} • ${item.fastestSec}d` : 'Belum main'}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="card-game overflow-hidden">
+            <div class="divide-y-2 divide-slate-100">
+              ${leaderboard.map((row, i) => {
+                const isMe = highlightStudentId && row.student.id === highlightStudentId;
+                const tier = getLevelTierFrame(row.student.xp || 0);
+                return `
+                  <div class="p-3.5 sm:px-5 flex items-center justify-between gap-3 ${isMe ? 'bg-blue-50' : 'bg-white'}">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <div class="w-7 h-7 rounded-lg flex items-center justify-center font-extrabold text-xs shrink-0 ${i < 3 ? 'bg-amber-400 text-slate-950' : 'bg-slate-200 text-slate-700'}">
+                        #${i + 1}
+                      </div>
+                      ${renderStudentAvatarHtml(row.student, 'w-11 h-11')}
+                      <div class="min-w-0">
+                        <div class="text-sm font-extrabold text-slate-900 truncate">
+                          ${escapeHtml(row.student.name)} ${isMe ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-700 text-white ml-1">KAMU</span>' : ''}
+                        </div>
+                        <div class="text-[11px] font-bold text-slate-500 truncate">
+                          ${tier.label} • ${row.student.xp || 0} XP
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="text-right shrink-0">
+                      ${row.attempts > 0 ? `
+                        <div class="text-sm sm:text-base font-extrabold text-blue-800">Nilai ${row.bestScore}</div>
+                        <div class="text-[11px] font-bold text-emerald-700">⚡ ${row.fastestSec} detik</div>
+                      ` : `
+                        <span class="text-xs font-bold text-slate-400">Belum ada skor</span>
+                      `}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function setArenaFilter(val) {
+      SoundFX.click();
+      AppState.session.arenaFilter = val;
+      renderApp();
+    }
+
+    // ============================================================================
+    // 10. TEACHER PORTAL (MISSIONS, RESULTS & PRINT A4, QUESTION BANK, SETTINGS)
+    // ============================================================================
+    function renderTeacherDashboard() {
+      const s = AppState.data.settings;
+      const tab = AppState.session.teacherTab;
+
+      return `
+        <div class="min-h-screen flex flex-col pb-20 sm:pb-8">
+          <header class="bg-slate-900 text-white sticky top-0 z-30 no-print">
+            <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3.5 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center text-xl font-bold shrink-0">
+                  👩‍🏫
+                </div>
+                <div class="min-w-0">
+                  <h1 class="text-base sm:text-lg font-bold truncate">Portal Guru Kelas 4 SD</h1>
+                  <p class="text-[11px] text-slate-300 truncate">${escapeHtml(s.teacherName)} • ${escapeHtml(s.schoolName)}</p>
+                </div>
+              </div>
+              <button onclick="logoutAccount()" class="btn-3d bg-rose-600 border-rose-900 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer shrink-0">
+                Keluar
+              </button>
+            </div>
+
+            <div class="hidden sm:block bg-slate-800 border-t border-slate-700">
+              <div class="max-w-6xl mx-auto px-6 py-2 flex gap-2">
+                <button onclick="setTeacherTab('missions')" class="px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${tab === 'missions' ? 'bg-amber-400 text-slate-950' : 'text-slate-200 hover:bg-slate-700'}">
+                  🚀 Kirim Misi PR
+                </button>
+                <button onclick="setTeacherTab('manual')" class="px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${tab === 'manual' ? 'bg-amber-400 text-slate-950' : 'text-slate-200 hover:bg-slate-700'}">
+                  ✏️ Input Soal Manual ${AppState.session.manualDraftQuestions.length > 0 ? `(${AppState.session.manualDraftQuestions.length})` : ''}
+                </button>
+                <button onclick="setTeacherTab('results')" class="px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${tab === 'results' ? 'bg-amber-400 text-slate-950' : 'text-slate-200 hover:bg-slate-700'}">
+                  📊 Rekap Nilai & Rank
+                </button>
+                <button onclick="setTeacherTab('bank')" class="px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${tab === 'bank' ? 'bg-amber-400 text-slate-950' : 'text-slate-200 hover:bg-slate-700'}">
+                  📚 Bank Soal (${AppState.data.questions.length})
+                </button>
+                <button onclick="setTeacherTab('settings')" class="px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${tab === 'settings' ? 'bg-amber-400 text-slate-950' : 'text-slate-200 hover:bg-slate-700'}">
+                  ⚙️ Siswa & Pengaturan
+                </button>
+              </div>
+            </div>
+          </header>
+
+          <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5">
+            ${tab === 'missions' ? renderTeacherMissionsTab() : ''}
+            ${tab === 'manual' ? renderTeacherManualInputTab() : ''}
+            ${tab === 'results' ? renderTeacherResultsTab() : ''}
+            ${tab === 'bank' ? renderTeacherBankTab() : ''}
+            ${tab === 'settings' ? renderTeacherSettingsTab() : ''}
+          </main>
+
+          <nav class="sm:hidden fixed bottom-0 inset-x-0 bg-slate-900 text-white border-t border-slate-700 z-30 grid grid-cols-5 gap-1 p-1.5 no-print">
+            <button onclick="setTeacherTab('missions')" class="py-2 rounded-xl flex flex-col items-center text-[10px] font-extrabold cursor-pointer ${tab === 'missions' ? 'bg-amber-400 text-slate-950' : 'text-slate-300'}">
+              <span class="text-base">🚀</span>
+              <span>Misi</span>
+            </button>
+            <button onclick="setTeacherTab('manual')" class="py-2 rounded-xl flex flex-col items-center text-[10px] font-extrabold cursor-pointer ${tab === 'manual' ? 'bg-amber-400 text-slate-950' : 'text-slate-300'}">
+              <span class="text-base">✏️</span>
+              <span>Input</span>
+            </button>
+            <button onclick="setTeacherTab('results')" class="py-2 rounded-xl flex flex-col items-center text-[10px] font-extrabold cursor-pointer ${tab === 'results' ? 'bg-amber-400 text-slate-950' : 'text-slate-300'}">
+              <span class="text-base">📊</span>
+              <span>Nilai</span>
+            </button>
+            <button onclick="setTeacherTab('bank')" class="py-2 rounded-xl flex flex-col items-center text-[10px] font-extrabold cursor-pointer ${tab === 'bank' ? 'bg-amber-400 text-slate-950' : 'text-slate-300'}">
+              <span class="text-base">📚</span>
+              <span>Soal</span>
+            </button>
+            <button onclick="setTeacherTab('settings')" class="py-2 rounded-xl flex flex-col items-center text-[10px] font-extrabold cursor-pointer ${tab === 'settings' ? 'bg-amber-400 text-slate-950' : 'text-slate-300'}">
+              <span class="text-base">⚙️</span>
+              <span>Akun</span>
+            </button>
+          </nav>
+        </div>
+      `;
+    }
+
+    function setTeacherTab(tab) {
+      SoundFX.click();
+      AppState.session.teacherTab = tab;
+      renderApp();
+    }
+
+    function renderTeacherMissionsTab() {
+      const missions = AppState.data.missions;
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 animate-pop">
+          <div class="lg:col-span-5 card-game p-5 space-y-4 h-fit">
+            <h2 class="text-lg font-bold text-slate-900">➕ Buat & Kirim Misi PR Baru</h2>
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1">Judul Misi PR</label>
+              <input id="new-mission-title" type="text" placeholder="Contoh: PR Matematika Pecahan Senilai" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 text-sm font-bold outline-none focus:border-blue-600" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-extrabold text-slate-700 mb-1">Mata Pelajaran</label>
+                <select id="new-mission-subj" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 text-xs font-extrabold bg-white outline-none">
+                  ${SUBJECTS.map(s => `<option value="${s.id}">${s.icon} ${escapeHtml(s.name)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold text-slate-700 mb-1">Batas Waktu</label>
+                <input id="new-mission-due" type="text" placeholder="Contoh: Besok Pagi" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 text-xs font-bold outline-none focus:border-blue-600" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1">Jumlah Soal dari Bank Mapel</label>
+              <select id="new-mission-count" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 text-xs font-extrabold bg-white outline-none">
+                <option value="3">3 Soal Pilihan Ganda</option>
+                <option value="4" selected>4 Soal Pilihan Ganda</option>
+                <option value="5">5 Soal Pilihan Ganda</option>
+                <option value="10">10 Soal Pilihan Ganda</option>
+              </select>
+            </div>
+            <button onclick="createNewMissionFromBank()" class="btn-3d w-full py-3 rounded-2xl bg-blue-700 border-blue-950 text-white font-extrabold text-sm cursor-pointer">
+              🚀 Terbitkan Misi ke Kelas 4
+            </button>
+          </div>
+
+          <div class="lg:col-span-7 space-y-3">
+            <h2 class="text-lg font-bold text-slate-900">📋 Daftar Misi PR Aktif (${missions.length})</h2>
+            ${missions.map(m => {
+              const subj = getSubject(m.subjectId);
+              const doneCount = new Set(AppState.data.submissions.filter(sub => sub.missionId === m.id).map(sub => sub.studentId)).size;
+              return `
+                <div class="card-game p-4 space-y-3">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold" style="background-color:${subj.light}; color:${subj.text};">
+                        ${subj.icon} ${escapeHtml(subj.name)}
+                      </span>
+                      <h3 class="text-base font-bold text-slate-900 mt-1">${escapeHtml(m.title)}</h3>
+                      <p class="text-xs font-bold text-slate-500">
+                        📝 ${m.questionIds.length} Soal • 👥 ${doneCount}/${AppState.data.students.length} Siswa Mengerjakan ${m.dueDate ? `• ⏰ ${escapeHtml(m.dueDate)}` : ''}
+                      </p>
+                    </div>
+                    <button onclick="deleteMission('${m.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-100 text-rose-800 text-xs font-extrabold cursor-pointer" title="Hapus Misi">
+                      🗑️
+                    </button>
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    <button onclick="shareMissionWhatsApp('${m.id}')" class="btn-3d flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 border-emerald-900 text-white text-xs font-extrabold cursor-pointer">
+                      📲 Salin Pesan & Kode WA (ABK4)
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function createNewMissionFromBank() {
+      SoundFX.click();
+      const title = (document.getElementById('new-mission-title')?.value || '').trim();
+      const subjectId = document.getElementById('new-mission-subj')?.value || 'mtk';
+      const dueDate = (document.getElementById('new-mission-due')?.value || '').trim();
+      const count = parseInt(document.getElementById('new-mission-count')?.value || '4', 10);
+
+      if (!title) {
+        showToast('Masukkan judul Misi PR terlebih dahulu!', 'error');
+        return;
+      }
+      const pool = AppState.data.questions.filter(q => q.subjectId === subjectId);
+      if (pool.length === 0) {
+        showToast('Belum ada soal untuk mata pelajaran ini di Bank Soal.', 'error');
+        return;
+      }
+      const selectedIds = [...pool].sort(() => Math.random() - 0.5).slice(0, count).map(q => q.id);
+      AppState.data.missions.unshift({
+        id: 'M' + Date.now(),
+        title,
+        subjectId,
+        dueDate,
+        questionIds: selectedIds,
+        createdAt: Date.now()
+      });
+      AppState.save();
+      SoundFX.correct();
+      showToast('Misi PR berhasil diterbitkan untuk siswa Kelas 4!', 'success');
+      renderApp();
+    }
+
+    function deleteMission(missionId) {
+      SoundFX.click();
+      AppState.data.missions = AppState.data.missions.filter(m => m.id !== missionId);
+      AppState.save();
+      showToast('Misi PR dihapus.', 'info');
+      renderApp();
+    }
+
+    function shareMissionWhatsApp(missionId) {
+      const mission = AppState.data.missions.find(m => m.id === missionId);
+      if (!mission) return;
+      const subj = getSubject(mission.subjectId);
+      const code = encodeMissionCode(mission);
+      const msg = `Assalamu'alaikum / Salam Semangat Anak-anak Kelas 4!\nAda *Misi PR Baru* di Arena Belajar Kelas 4:\n📌 Judul: *${mission.title}*\n📚 Mapel: ${subj.name}\n⏰ Batas: ${mission.dueDate || 'Segera dikerjakan'}\n\nSalin kode misi berikut lalu tempel di menu *Muat Misi*:\n${code}`;
+      copyTextToClipboard(msg, 'Pesan WhatsApp & Kode Misi berhasil disalin!');
+    }
+
+    function renderTeacherManualInputTab() {
+      const drafts = AppState.session.manualDraftQuestions || [];
+      const letters = ['A', 'B', 'C', 'D'];
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 animate-pop">
+          <!-- Form Input Soal & Kunci Jawaban Manual -->
+          <div class="lg:col-span-6 card-game p-5 space-y-4 h-fit">
+            <div class="border-b-2 border-slate-100 pb-3">
+              <h2 class="text-lg font-bold text-slate-900">✏️ Input Soal & Kunci Jawaban Manual</h2>
+              <p class="text-xs font-semibold text-slate-500">Susun soal satu per satu, pilih kunci jawaban A–D, lalu simpan ke Bank Soal atau jadikan Misi PR.</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1">Mata Pelajaran</label>
+              <select id="mq-subj" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 text-xs font-extrabold bg-white outline-none focus:border-blue-600">
+                ${SUBJECTS.map(s => `<option value="${s.id}">${s.icon} ${escapeHtml(s.name)}</option>`).join('')}
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1">Teks Pertanyaan</label>
+              <textarea id="mq-text" rows="3" placeholder="Ketik soal untuk siswa Kelas 4 SD..." class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 text-sm font-bold outline-none focus:border-blue-600"></textarea>
+            </div>
+
+            <div class="space-y-2">
+              <label class="block text-xs font-extrabold text-slate-700">Pilihan Jawaban (A - D)</label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input id="mq-opt0" type="text" placeholder="Pilihan A" class="px-3 py-2.5 rounded-xl border-2 border-slate-300 text-xs font-bold outline-none focus:border-blue-600" />
+                <input id="mq-opt1" type="text" placeholder="Pilihan B" class="px-3 py-2.5 rounded-xl border-2 border-slate-300 text-xs font-bold outline-none focus:border-blue-600" />
+                <input id="mq-opt2" type="text" placeholder="Pilihan C" class="px-3 py-2.5 rounded-xl border-2 border-slate-300 text-xs font-bold outline-none focus:border-blue-600" />
+                <input id="mq-opt3" type="text" placeholder="Pilihan D" class="px-3 py-2.5 rounded-xl border-2 border-slate-300 text-xs font-bold outline-none focus:border-blue-600" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-extrabold text-slate-700 mb-1">🔑 Kunci Jawaban Benar</label>
+                <select id="mq-ans" class="w-full px-3 py-2.5 rounded-xl border-2 border-emerald-400 bg-emerald-50 text-emerald-950 text-xs font-extrabold outline-none">
+                  <option value="0">Pilihan A</option>
+                  <option value="1">Pilihan B</option>
+                  <option value="2">Pilihan C</option>
+                  <option value="3">Pilihan D</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold text-slate-700 mb-1">💡 Pembahasan (Opsional)</label>
+                <input id="mq-exp" type="text" placeholder="Alasan jawaban benar..." class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 text-xs font-bold outline-none focus:border-blue-600" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <button type="button" onclick="addManualDraftQuestion()" class="btn-3d py-3 px-3 rounded-2xl bg-blue-700 border-blue-950 text-white text-xs font-extrabold cursor-pointer">
+                ➕ Tambah ke Daftar Misi
+              </button>
+              <button type="button" onclick="saveManualQuestionToBankOnly()" class="btn-3d py-3 px-3 rounded-2xl bg-emerald-600 border-emerald-900 text-white text-xs font-extrabold cursor-pointer">
+                💾 Simpan ke Bank Soal
+              </button>
+            </div>
+          </div>
+
+          <!-- Daftar Soal Manual Sementara & Terbitkan Misi -->
+          <div class="lg:col-span-6 space-y-4">
+            <!-- Panel Import Soal & Template CSV/Excel -->
+            <div class="card-game p-5 space-y-3 bg-indigo-50/70 border-indigo-200">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b-2 border-indigo-100 pb-2.5">
+                <div>
+                  <h3 class="text-base font-bold text-indigo-950">📥 Import Soal Massal & Template</h3>
+                  <p class="text-[11px] font-semibold text-indigo-800/80">Unggah file CSV (Excel/Spreadsheet) atau tempel teks soal sesuai format template.</p>
+                </div>
+                <button type="button" onclick="downloadQuestionTemplateCSV()"
+                  class="btn-3d px-3 py-2 rounded-xl bg-indigo-700 border-indigo-950 text-white text-xs font-extrabold cursor-pointer shrink-0">
+                  📄 Unduh Template CSV
+                </button>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="btn-3d px-3.5 py-2 rounded-xl bg-emerald-600 border-emerald-900 text-white text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5">
+                  <span>📂 Upload File CSV / TXT</span>
+                  <input type="file" accept=".csv,.txt" class="hidden" onchange="handleImportQuestionsFile(event)" />
+                </label>
+                <button type="button" onclick="copyQuestionTemplateText()"
+                  class="btn-3d px-3.5 py-2 rounded-xl bg-white border-slate-300 text-slate-800 text-xs font-extrabold cursor-pointer">
+                  📋 Salin Contoh Format
+                </button>
+                <span class="text-[10px] font-bold text-indigo-900/70">Kunci boleh huruf (A-D) atau angka.</span>
+              </div>
+
+              <div class="space-y-1.5">
+                <label class="block text-[11px] font-extrabold text-indigo-950">Atau Tempel (Paste) Soal di Sini (1 baris = 1 soal, pisahkan dengan tanda <code>;</code> atau Tab Excel):</label>
+                <textarea id="mq-import-text" rows="3" placeholder="mtk;Berapakah hasil 12 x 4?;36;42;48;54;C;12 x 4 = 48"
+                  class="w-full px-3 py-2 rounded-xl border-2 border-indigo-200 bg-white text-xs font-bold outline-none focus:border-indigo-600"></textarea>
+                <button type="button" onclick="importQuestionsFromTextarea()"
+                  class="btn-3d w-full py-2.5 rounded-xl bg-amber-400 border-amber-600 text-slate-950 text-xs font-extrabold cursor-pointer">
+                  ⚡ Proses & Masukkan ke Paket Soal Manual
+                </button>
+              </div>
+
+              <details class="text-[11px] text-indigo-950 bg-white/80 rounded-xl p-2.5 border border-indigo-200">
+                <summary class="font-extrabold cursor-pointer">ℹ️ Lihat Format Kolom Template & Kode Mapel</summary>
+                <div class="mt-2 space-y-1.5 font-semibold leading-relaxed">
+                  <div><b>Urutan Kolom:</b> <code>kode_mapel;pertanyaan;opsi_a;opsi_b;opsi_c;opsi_d;kunci;pembahasan</code></div>
+                  <div><b>Kode Mapel:</b> <code>mtk</code> (Matematika), <code>bindo</code> (B. Indonesia), <code>ipas</code> (IPAS), <code>pancasila</code>, <code>senirupa</code>, <code>senitari</code>, <code>bing</code>, <code>lampung</code>, <code>pjok</code>, <code>agama</code>.</div>
+                  <div><b>Kunci Jawaban:</b> Isi <code>A</code>, <code>B</code>, <code>C</code>, atau <code>D</code> (kolom pembahasan boleh dikosongkan).</div>
+                </div>
+              </details>
+            </div>
+
+            <div class="card-game p-5 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-base font-bold text-slate-900">📋 Paket Soal Manual (${drafts.length} Soal)</h3>
+                ${drafts.length > 0 ? `
+                  <button onclick="clearManualDrafts()" class="text-xs font-extrabold text-rose-700 hover:underline cursor-pointer">
+                    Hapus Semua
+                  </button>
+                ` : ''}
+              </div>
+
+              ${drafts.length === 0 ? `
+                <div class="p-6 rounded-2xl bg-slate-50 border-2 border-dashed border-slate-300 text-center space-y-1">
+                  <div class="text-2xl">📝</div>
+                  <div class="text-xs font-extrabold text-slate-700">Belum ada soal di paket manual</div>
+                  <p class="text-[11px] font-semibold text-slate-500">Isi formulir di samping lalu tekan <b>Tambah ke Daftar Misi</b> untuk menyusun paket soal PR.</p>
+                </div>
+              ` : `
+                <div class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                  ${drafts.map((q, i) => {
+                    const subj = getSubject(q.subjectId);
+                    return `
+                      <div class="p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold" style="background-color:${subj.light}; color:${subj.text};">
+                            ${subj.icon} ${escapeHtml(subj.name)}
+                          </span>
+                          <button onclick="removeManualDraftQuestion(${i})" class="text-[11px] font-extrabold text-rose-700 hover:underline cursor-pointer">Hapus</button>
+                        </div>
+                        <div class="text-xs sm:text-sm font-extrabold text-slate-900">${i + 1}. ${escapeHtml(q.text)}</div>
+                        <div class="text-[11px] font-bold text-emerald-800">
+                          🔑 Kunci ${letters[q.answer]}: ${escapeHtml(q.options[q.answer])}
+                        </div>
+                        ${q.explanation ? `<div class="text-[10px] font-semibold text-slate-500">💡 ${escapeHtml(q.explanation)}</div>` : ''}
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+
+                <div class="pt-3 border-t-2 border-slate-100 space-y-2.5">
+                  <div class="text-xs font-extrabold text-slate-800">🚀 Terbitkan Paket Soal Ini Sebagai Misi PR:</div>
+                  <input id="mq-mission-title" type="text" placeholder="Judul Misi PR (mis: PR Evaluasi Bab 2)" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 text-xs font-bold outline-none focus:border-blue-600" />
+                  <div class="grid grid-cols-2 gap-2">
+                    <select id="mq-mission-subj" class="px-3 py-2.5 rounded-xl border-2 border-slate-300 text-xs font-extrabold bg-white">
+                      ${SUBJECTS.map(s => `<option value="${s.id}" ${drafts[0] && drafts[0].subjectId === s.id ? 'selected' : ''}>${s.icon} ${escapeHtml(s.name)}</option>`).join('')}
+                    </select>
+                    <input id="mq-mission-due" type="text" placeholder="Batas (mis: Jumat)" class="px-3 py-2.5 rounded-xl border-2 border-slate-300 text-xs font-bold" />
+                  </div>
+                  <button onclick="publishManualDraftAsMission()" class="btn-3d w-full py-3 rounded-2xl bg-amber-400 border-amber-600 text-slate-950 font-extrabold text-sm cursor-pointer">
+                    🚀 Simpan Bank & Terbitkan Misi PR (${drafts.length} Soal)
+                  </button>
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function readManualQuestionForm() {
+      const subjectId = document.getElementById('mq-subj')?.value || 'mtk';
+      const text = (document.getElementById('mq-text')?.value || '').trim();
+      const options = [
+        (document.getElementById('mq-opt0')?.value || '').trim(),
+        (document.getElementById('mq-opt1')?.value || '').trim(),
+        (document.getElementById('mq-opt2')?.value || '').trim(),
+        (document.getElementById('mq-opt3')?.value || '').trim()
+      ];
+      const answer = parseInt(document.getElementById('mq-ans')?.value || '0', 10);
+      const explanation = (document.getElementById('mq-exp')?.value || '').trim();
+
+      if (!text || options.some(o => !o)) {
+        showToast('Lengkapi teks pertanyaan dan seluruh pilihan A, B, C, D!', 'error');
+        return null;
+      }
+
+      return {
+        id: 'q_manual_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        subjectId,
+        text,
+        options,
+        answer,
+        explanation
+      };
+    }
+
+    function addManualDraftQuestion() {
+      SoundFX.click();
+      const q = readManualQuestionForm();
+      if (!q) return;
+      AppState.session.manualDraftQuestions.push(q);
+      SoundFX.correct();
+      showToast('Soal ditambahkan ke daftar paket manual!', 'success');
+      renderApp();
+    }
+
+    function saveManualQuestionToBankOnly() {
+      SoundFX.click();
+      const q = readManualQuestionForm();
+      if (!q) return;
+      AppState.data.questions.unshift(q);
+      AppState.save();
+      SoundFX.correct();
+      showToast('Soal & kunci jawaban berhasil disimpan ke Bank Soal!', 'success');
+      renderApp();
+    }
+
+    function removeManualDraftQuestion(idx) {
+      SoundFX.click();
+      AppState.session.manualDraftQuestions.splice(idx, 1);
+      renderApp();
+    }
+
+    function clearManualDrafts() {
+      SoundFX.click();
+      AppState.session.manualDraftQuestions = [];
+      showToast('Daftar paket soal manual dikosongkan.', 'info');
+      renderApp();
+    }
+
+    function downloadQuestionTemplateCSV() {
+      SoundFX.click();
+      const rows = [
+        'kode_mapel;pertanyaan;opsi_a;opsi_b;opsi_c;opsi_d;kunci;pembahasan',
+        'mtk;Hasil dari 15 x 4 adalah ...;45;50;60;75;C;15 dikali 4 sama dengan 60',
+        'bindo;Kalimat yang memiliki objek disebut kalimat ...;Intransitif;Transitif;Tanya;Seru;B;Kalimat transitif berpola S-P-O',
+        'ipas;Perubahan wujud benda dari padat menjadi cair disebut ...;Membeku;Mencair;Menguap;Menyublim;B;Contohnya es batu yang meleleh'
+      ];
+      const csvContent = '\uFEFF' + rows.join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Template_Soal_Kelas4_SD.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Template CSV berhasil diunduh! Silakan buka dengan Excel / Spreadsheet.', 'success');
+    }
+
+    function copyQuestionTemplateText() {
+      const sample = [
+        'kode_mapel;pertanyaan;opsi_a;opsi_b;opsi_c;opsi_d;kunci;pembahasan',
+        'mtk;Hasil dari 15 x 4 adalah ...;45;50;60;75;C;15 x 4 = 60',
+        'ipas;Bagian tumbuhan tempat fotosintesis adalah ...;Akar;Batang;Daun;Bunga;C;Fotosintesis terjadi di daun'
+      ].join('\n');
+      copyTextToClipboard(sample, 'Contoh format template berhasil disalin!');
+    }
+
+    function parseImportedQuestionsText(rawText) {
+      const lines = (rawText || '').replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const imported = [];
+      let skipped = 0;
+
+      const resolveSubjectId = (val) => {
+        const clean = (val || '').trim().toLowerCase();
+        const found = SUBJECTS.find(s => s.id === clean || s.name.toLowerCase() === clean);
+        return found ? found.id : (document.getElementById('mq-subj')?.value || 'mtk');
+      };
+
+      const resolveAnswerIndex = (val) => {
+        const clean = (val || '').trim().toUpperCase();
+        if (clean === 'A' || clean === '0') return 0;
+        if (clean === 'B' || clean === '1') return 1;
+        if (clean === 'C' || clean === '2') return 2;
+        if (clean === 'D' || clean === '3') return 3;
+        return 0;
+      };
+
+      lines.forEach((line, idx) => {
+        const low = line.toLowerCase();
+        if (idx === 0 && (low.startsWith('kode_mapel') || low.startsWith('mapel') || low.includes('pertanyaan'))) {
+          return;
+        }
+        let cols = [];
+        if (line.includes('\t')) cols = line.split('\t');
+        else if (line.includes(';')) cols = line.split(';');
+        else cols = line.split(',');
+
+        cols = cols.map(c => c.trim().replace(/^"(.*)"$/, '$1').trim());
+
+        if (cols.length < 7) {
+          skipped++;
+          return;
+        }
+
+        const subjectId = resolveSubjectId(cols[0]);
+        const text = cols[1];
+        const options = [cols[2], cols[3], cols[4], cols[5]];
+        const answer = resolveAnswerIndex(cols[6]);
+        const explanation = cols[7] || '';
+
+        if (!text || options.some(o => !o)) {
+          skipped++;
+          return;
+        }
+
+        imported.push({
+          id: 'q_imp_' + Date.now() + '_' + idx + '_' + Math.floor(Math.random() * 1000),
+          subjectId,
+          text,
+          options,
+          answer,
+          explanation
+        });
+      });
+
+      return { imported, skipped };
+    }
+
+    function handleImportQuestionsFile(event) {
+      const file = event.target && event.target.files ? event.target.files[0] : null;
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const { imported, skipped } = parseImportedQuestionsText(e.target.result || '');
+        if (imported.length === 0) {
+          SoundFX.wrong();
+          showToast('Tidak ada soal valid ditemukan. Pastikan sesuai format template!', 'error');
+          event.target.value = '';
+          return;
+        }
+        AppState.session.manualDraftQuestions.push(...imported);
+        SoundFX.victory();
+        showToast(`${imported.length} soal berhasil diimpor${skipped > 0 ? ` (${skipped} baris dilewati)` : ''}!`, 'success');
+        event.target.value = '';
+        renderApp();
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function importQuestionsFromTextarea() {
+      SoundFX.click();
+      const raw = document.getElementById('mq-import-text')?.value || '';
+      if (!raw.trim()) {
+        showToast('Tempel daftar soal terlebih dahulu sesuai template.', 'error');
+        return;
+      }
+      const { imported, skipped } = parseImportedQuestionsText(raw);
+      if (imported.length === 0) {
+        SoundFX.wrong();
+        showToast('Format belum sesuai. Gunakan pemisah ; atau Tab dari Excel.', 'error');
+        return;
+      }
+      AppState.session.manualDraftQuestions.push(...imported);
+      SoundFX.victory();
+      showToast(`${imported.length} soal berhasil diimpor ke Paket Soal Manual${skipped > 0 ? ` (${skipped} baris dilewati)` : ''}!`, 'success');
+      renderApp();
+    }
+
+    function publishManualDraftAsMission() {
+      SoundFX.click();
+      const drafts = AppState.session.manualDraftQuestions || [];
+      if (drafts.length === 0) {
+        showToast('Belum ada soal di paket manual.', 'error');
+        return;
+      }
+      const title = (document.getElementById('mq-mission-title')?.value || '').trim();
+      const subjectId = document.getElementById('mq-mission-subj')?.value || drafts[0].subjectId;
+      const dueDate = (document.getElementById('mq-mission-due')?.value || '').trim();
+      if (!title) {
+        showToast('Masukkan judul Misi PR terlebih dahulu!', 'error');
+        return;
+      }
+
+      const questionIds = [];
+      drafts.forEach(q => {
+        AppState.data.questions.unshift(q);
+        questionIds.push(q.id);
+      });
+
+      AppState.data.missions.unshift({
+        id: 'M' + Date.now(),
+        title,
+        subjectId,
+        dueDate,
+        questionIds,
+        createdAt: Date.now()
+      });
+
+      AppState.session.manualDraftQuestions = [];
+      AppState.session.teacherTab = 'missions';
+      AppState.save();
+      SoundFX.victory();
+      showToast(`Misi "${title}" (${questionIds.length} soal manual) berhasil diterbitkan!`, 'success');
+      renderApp();
+    }
+
+    function renderTeacherResultsTab() {
+      const filter = AppState.session.resultMissionFilter;
+      const kktp = AppState.data.settings.kktp;
+      const missions = AppState.data.missions;
+
+      const rows = AppState.data.students.map(stu => {
+        let subs = AppState.data.submissions.filter(s => s.studentId === stu.id);
+        if (filter !== 'all') subs = subs.filter(s => s.missionId === filter);
+        const best = subs.length > 0
+          ? subs.reduce((a, b) => (b.score > a.score || (b.score === a.score && b.durationSec < a.durationSec)) ? b : a)
+          : null;
+        return { student: stu, best, attempts: subs.length };
+      }).sort((a, b) => {
+        const sA = a.best ? a.best.score : -1;
+        const sB = b.best ? b.best.score : -1;
+        if (sB !== sA) return sB - sA;
+        const tA = a.best ? a.best.durationSec : 9999;
+        const tB = b.best ? b.best.durationSec : 9999;
+        return tA - tB;
+      });
+
+      return `
+        <div class="space-y-4 animate-pop">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">📊 Rekapitulasi Nilai Siswa Kelas 4</h2>
+              <p class="text-xs font-semibold text-slate-600">KKTP Sekolah: <b>${kktp}</b> • Diurutkan dari nilai tertinggi & waktu tercepat</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <select onchange="AppState.session.resultMissionFilter=this.value; renderApp();" class="px-3 py-2 rounded-xl border-2 border-slate-300 bg-white text-xs font-extrabold">
+                <option value="all" ${filter === 'all' ? 'selected' : ''}>Semua Misi & Latihan</option>
+                ${missions.map(m => `<option value="${m.id}" ${filter === m.id ? 'selected' : ''}>${escapeHtml(m.title)}</option>`).join('')}
+              </select>
+              <button onclick="exportResultsCSV()" class="btn-3d px-3.5 py-2 rounded-xl bg-emerald-700 border-emerald-950 text-white text-xs font-extrabold cursor-pointer">
+                📥 Unduh CSV
+              </button>
+              <button onclick="window.print()" class="btn-3d px-3.5 py-2 rounded-xl bg-slate-800 border-slate-950 text-white text-xs font-extrabold cursor-pointer">
+                🖨️ Cetak A4
+              </button>
+            </div>
+          </div>
+
+          <div class="card-game overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100 border-b-2 border-slate-200 text-[11px] font-extrabold uppercase text-slate-600">
+                  <th class="p-3">Rank</th>
+                  <th class="p-3">Siswa Kelas 4</th>
+                  <th class="p-3">Nilai Terbaik</th>
+                  <th class="p-3">Waktu</th>
+                  <th class="p-3">Status KKTP (${kktp})</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 text-xs sm:text-sm">
+                ${rows.map((r, idx) => {
+                  const passed = r.best && r.best.score >= kktp;
+                  return `
+                    <tr>
+                      <td class="p-3 font-extrabold text-slate-700">#${idx + 1}</td>
+                      <td class="p-3">
+                        <div class="flex items-center gap-2.5">
+                          ${renderStudentAvatarHtml(r.student, 'w-9 h-9')}
+                          <div>
+                            <div class="font-extrabold text-slate-900">${escapeHtml(r.student.name)}</div>
+                            <div class="text-[11px] font-bold text-slate-500">ID: ${escapeHtml(r.student.id)}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="p-3 font-extrabold text-blue-800">${r.best ? r.best.score : '-'}</td>
+                      <td class="p-3 font-bold text-slate-700">${r.best ? `${r.best.durationSec} detik` : '-'}</td>
+                      <td class="p-3">
+                        ${!r.best
+                          ? '<span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-extrabold">Belum Mengerjakan</span>'
+                          : passed
+                            ? '<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">✅ Tuntas</span>'
+                            : '<span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 text-xs font-extrabold">⚠️ Belum Tuntas</span>'}
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function exportResultsCSV() {
+      const kktp = AppState.data.settings.kktp;
+      const lines = ['Rank,ID Siswa,Nama Siswa,Nilai Terbaik,Waktu (Detik),Status KKTP'];
+      AppState.data.students.forEach((stu, i) => {
+        const subs = AppState.data.submissions.filter(s => s.studentId === stu.id);
+        const best = subs.length > 0 ? subs.reduce((a, b) => b.score > a.score ? b : a) : null;
+        const score = best ? best.score : 0;
+        const sec = best ? best.durationSec : 0;
+        const status = !best ? 'Belum Mengerjakan' : score >= kktp ? 'Tuntas' : 'Belum Tuntas';
+        lines.push(`${i + 1},"${stu.id}","${stu.name}",${score},${sec},"${status}"`);
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Rekap_Nilai_Kelas4_SD.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('File CSV nilai berhasil diunduh!', 'success');
+    }
+
+    function renderTeacherBankTab() {
+      const filter = AppState.session.bankSubjectFilter;
+      const filteredQs = filter === 'all'
+        ? AppState.data.questions
+        : AppState.data.questions.filter(q => q.subjectId === filter);
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 animate-pop">
+          <div class="lg:col-span-5 card-game p-5 space-y-3 h-fit">
+            <h2 class="text-lg font-bold text-slate-900">➕ Tambah Soal Baru Kelas 4</h2>
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1">Mata Pelajaran</label>
+              <select id="bq-subj" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 text-xs font-extrabold bg-white">
+                ${SUBJECTS.map(s => `<option value="${s.id}">${s.icon} ${escapeHtml(s.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1">Pertanyaan</label>
+              <textarea id="bq-text" rows="2" placeholder="Tulis soal untuk siswa Kelas 4..." class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 text-xs font-bold outline-none"></textarea>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="bq-opt0" type="text" placeholder="Pilihan A" class="px-3 py-2 rounded-xl border-2 border-slate-300 text-xs font-bold" />
+              <input id="bq-opt1" type="text" placeholder="Pilihan B" class="px-3 py-2 rounded-xl border-2 border-slate-300 text-xs font-bold" />
+              <input id="bq-opt2" type="text" placeholder="Pilihan C" class="px-3 py-2 rounded-xl border-2 border-slate-300 text-xs font-bold" />
+              <input id="bq-opt3" type="text" placeholder="Pilihan D" class="px-3 py-2 rounded-xl border-2 border-slate-300 text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1">Kunci Jawaban Benar</label>
+              <select id="bq-ans" class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 text-xs font-extrabold bg-white">
+                <option value="0">Pilihan A</option>
+                <option value="1">Pilihan B</option>
+                <option value="2">Pilihan C</option>
+                <option value="3">Pilihan D</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1">Pembahasan Singkat (Opsional)</label>
+              <input id="bq-exp" type="text" placeholder="Penjelasan jawaban..." class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 text-xs font-bold" />
+            </div>
+            <button onclick="addBankQuestion()" class="btn-3d w-full py-3 rounded-2xl bg-emerald-600 border-emerald-900 text-white font-extrabold text-xs cursor-pointer">
+              💾 Simpan ke Bank Soal
+            </button>
+          </div>
+
+          <div class="lg:col-span-7 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-lg font-bold text-slate-900">📚 Daftar Soal (${filteredQs.length})</h2>
+              <select onchange="AppState.session.bankSubjectFilter=this.value; renderApp();" class="px-3 py-2 rounded-xl border-2 border-slate-300 bg-white text-xs font-extrabold">
+                <option value="all" ${filter === 'all' ? 'selected' : ''}>Semua 10 Mapel</option>
+                ${SUBJECTS.map(s => `<option value="${s.id}" ${filter === s.id ? 'selected' : ''}>${s.icon} ${escapeHtml(s.name)}</option>`).join('')}
+              </select>
+            </div>
+
+            <div class="space-y-2.5 max-h-[68vh] overflow-y-auto pr-1">
+              ${filteredQs.map((q, idx) => {
+                const subj = getSubject(q.subjectId);
+                return `
+                  <div class="card-game p-4 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold" style="background-color:${subj.light}; color:${subj.text};">
+                        ${subj.icon} ${escapeHtml(subj.name)}
+                      </span>
+                      <button onclick="deleteBankQuestion('${q.id}')" class="text-xs font-extrabold text-rose-700 hover:underline cursor-pointer">Hapus</button>
+                    </div>
+                    <div class="text-sm font-extrabold text-slate-900">${idx + 1}. ${escapeHtml(q.text)}</div>
+                    <div class="text-xs font-bold text-emerald-700">✅ Kunci: ${escapeHtml(q.options[q.answer])}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function addBankQuestion() {
+      SoundFX.click();
+      const subjectId = document.getElementById('bq-subj')?.value || 'mtk';
+      const text = (document.getElementById('bq-text')?.value || '').trim();
+      const opts = [
+        (document.getElementById('bq-opt0')?.value || '').trim(),
+        (document.getElementById('bq-opt1')?.value || '').trim(),
+        (document.getElementById('bq-opt2')?.value || '').trim(),
+        (document.getElementById('bq-opt3')?.value || '').trim()
+      ];
+      const answer = parseInt(document.getElementById('bq-ans')?.value || '0', 10);
+      const explanation = (document.getElementById('bq-exp')?.value || '').trim();
+
+      if (!text || opts.some(o => !o)) {
+        showToast('Lengkapi pertanyaan dan seluruh pilihan A, B, C, D!', 'error');
+        return;
+      }
+      AppState.data.questions.unshift({
+        id: 'q_custom_' + Date.now(),
+        subjectId,
+        text,
+        options: opts,
+        answer,
+        explanation
+      });
+      AppState.save();
+      SoundFX.correct();
+      showToast('Soal baru berhasil ditambahkan ke Bank Soal!', 'success');
+      renderApp();
+    }
+
+    function deleteBankQuestion(qId) {
+      SoundFX.click();
+      AppState.data.questions = AppState.data.questions.filter(q => q.id !== qId);
+      AppState.save();
+      showToast('Soal dihapus dari bank soal.', 'info');
+      renderApp();
+    }
+
+    function renderTeacherSettingsTab() {
+      const s = AppState.data.settings;
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 animate-pop">
+          <div class="lg:col-span-5 card-game p-5 space-y-3 h-fit">
+            <h2 class="text-lg font-bold text-slate-900">⚙️ Pengaturan Sekolah & Akun Guru</h2>
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1">Nama Sekolah</label>
+              <input id="set-school" type="text" value="${escapeHtml(s.schoolName)}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1">Nama Wali Kelas 4</label>
+              <input id="set-teacher" type="text" value="${escapeHtml(s.teacherName)}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 text-xs font-bold" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-extrabold text-slate-700 mb-1">Username Guru</label>
+                <input id="set-tuser" type="text" value="${escapeHtml(s.teacherUsername)}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 text-xs font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold text-slate-700 mb-1">Password / PIN Guru</label>
+                <input id="set-tpin" type="text" value="${escapeHtml(s.teacherPin)}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 text-xs font-bold" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1">Nilai KKTP Ketuntasan (0 - 100)</label>
+              <input id="set-kktp" type="number" min="50" max="100" value="${s.kktp}" class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 text-xs font-bold" />
+            </div>
+            <button onclick="saveTeacherSettings()" class="btn-3d w-full py-3 rounded-2xl bg-blue-700 border-blue-950 text-white font-extrabold text-xs cursor-pointer">
+              💾 Simpan Pengaturan
+            </button>
+
+            <!-- Panduan & Ekspor Aplikasi untuk HP Siswa (PWA / APK) -->
+            <div class="pt-3 border-t-2 border-slate-100 space-y-2.5">
+              <div class="p-3.5 rounded-2xl bg-emerald-50 border-2 border-emerald-200 space-y-2">
+                <div class="text-xs font-extrabold text-emerald-950">📲 Pasang di HP Siswa (Tanpa Ribet / Jadikan APK)</div>
+                <ol class="text-[11px] font-semibold text-emerald-900 space-y-1.5 list-decimal pl-4 leading-relaxed">
+                  <li><b>Cara Tercepat (Link / PWA):</b> Unggah file HTML ini ke <b>Netlify Drop</b> atau <b>GitHub Pages</b> (gratis). Kirim linknya ke WA orang tua → siswa buka di Chrome lalu pilih <b>Tambahkan ke Layar Utama</b> (langsung terinstal seperti aplikasi).</li>
+                  <li><b>Cara File APK (.apk):</b> Buka <b>webintoapp.com</b> atau <b>pwabuilder.com</b> → masukkan file HTML / link tersebut → unduh file <b>.apk</b> lalu kirim lewat WA ke HP siswa untuk langsung diinstal.</li>
+                </ol>
+                <div class="flex flex-wrap gap-2 pt-1">
+                  <button type="button" onclick="downloadProjectZip()"
+                    class="btn-3d w-full py-2.5 px-3 rounded-xl bg-blue-700 border-blue-950 text-white text-xs font-extrabold cursor-pointer">
+                    📦 Unduh Paket .ZIP (Siap Upload / Konversi APK)
+                  </button>
+                  <button type="button" onclick="downloadStandaloneHtml()"
+                    class="btn-3d flex-1 py-2 px-3 rounded-xl bg-emerald-700 border-emerald-950 text-white text-[11px] font-extrabold cursor-pointer">
+                    💾 Unduh index.html
+                  </button>
+                  <button type="button" onclick="showInstallGuideModal()"
+                    class="btn-3d flex-1 py-2 px-3 rounded-xl bg-white border-emerald-300 text-emerald-900 text-[11px] font-extrabold cursor-pointer">
+                    📖 Panduan Siswa
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveTeacherSettings() {
+      SoundFX.click();
+      const s = AppState.data.settings;
+      s.schoolName = (document.getElementById('set-school')?.value || '').trim() || s.schoolName;
+      s.teacherName = (document.getElementById('set-teacher')?.value || '').trim() || s.teacherName;
+      s.teacherUsername = (document.getElementById('set-tuser')?.value || '').trim() || s.teacherUsername;
+      s.teacherPin = (document.getElementById('set-tpin')?.value || '').trim() || s.teacherPin;
+      s.kktp = Math.min(100, Math.max(50, parseInt(document.getElementById('set-kktp')?.value || '75', 10)));
+      AppState.save();
+      SoundFX.correct();
+      showToast('Pengaturan sekolah & akun guru berhasil disimpan!', 'success');
+      renderApp();
+    }
+
+    function addNewStudentAccount() {
+      SoundFX.click();
+      const nisn = (document.getElementById('add-stu-nisn')?.value || '').trim();
+      const name = (document.getElementById('add-stu-name')?.value || '').trim();
+      const password = (document.getElementById('add-stu-pass')?.value || '').trim() || '123';
+
+      if (!nisn || !name) {
+        showToast('Masukkan NISN dan Nama lengkap siswa Kelas 4.', 'error');
+        return;
+      }
+      if (AppState.data.students.some(s => (s.nisn || '').toString().trim() === nisn)) {
+        showToast(`NISN ${nisn} sudah terdaftar di data siswa!`, 'error');
+        return;
+      }
+      const nextNum = AppState.data.students.length + 1;
+      AppState.data.students.push({
+        id: 'S4' + String(nextNum).padStart(2, '0') + '_' + Math.floor(Math.random() * 90 + 10),
+        nisn,
+        username: nisn,
+        password,
+        name,
+        badge: CHARACTERS_2D[nextNum % CHARACTERS_2D.length].id,
+        photoUrl: '',
+        xp: 0,
+        stars: 0
+      });
+      AppState.save();
+      SoundFX.correct();
+      showToast(`Siswa ${name} ditambahkan (NISN: ${nisn}, Pass: ${password})!`, 'success');
+      renderApp();
+    }
+
+    function downloadStudentTemplateCSV() {
+      SoundFX.click();
+      const rows = [
+        'nisn;nama_siswa;password',
+        '0151234007;Aisyah Putri;123',
+        '0151234008;Farhan Hakim;123',
+        '0151234009;Salsa Nabila;123'
+      ];
+      const csvContent = '\uFEFF' + rows.join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Template_Siswa_Kelas4_NISN.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Template CSV Siswa berhasil diunduh! Buka dengan Excel / Spreadsheet.', 'success');
+    }
+
+    function copyStudentTemplateText() {
+      const sample = [
+        'nisn;nama_siswa;password',
+        '0151234007;Aisyah Putri;123',
+        '0151234008;Farhan Hakim;123'
+      ].join('\n');
+      copyTextToClipboard(sample, 'Contoh format template siswa berhasil disalin!');
+    }
+
+    function parseImportedStudentsText(rawText) {
+      const lines = (rawText || '').replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const imported = [];
+      let skipped = 0;
+      const existingNisns = new Set(AppState.data.students.map(s => (s.nisn || '').toString().trim()));
+
+      lines.forEach((line, idx) => {
+        const low = line.toLowerCase();
+        if (idx === 0 && (low.startsWith('nisn') || low.includes('nama_siswa'))) {
+          return;
+        }
+        let cols = [];
+        if (line.includes('\t')) cols = line.split('\t');
+        else if (line.includes(';')) cols = line.split(';');
+        else cols = line.split(',');
+
+        cols = cols.map(c => c.trim().replace(/^"(.*)"$/, '$1').trim());
+        const nisn = (cols[0] || '').trim();
+        const name = (cols[1] || '').trim();
+        const password = (cols[2] || '').trim() || '123';
+
+        if (!nisn || !name || existingNisns.has(nisn)) {
+          skipped++;
+          return;
+        }
+
+        existingNisns.add(nisn);
+        imported.push({
+          id: 'S4_IMP_' + Date.now() + '_' + idx,
+          nisn,
+          username: nisn,
+          password,
+          name,
+          badge: CHARACTERS_2D[(AppState.data.students.length + imported.length) % CHARACTERS_2D.length].id,
+          photoUrl: '',
+          xp: 0,
+          stars: 0
+        });
+      });
+
+      return { imported, skipped };
+    }
+
+    function handleImportStudentsFile(event) {
+      const file = event.target && event.target.files ? event.target.files[0] : null;
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const { imported, skipped } = parseImportedStudentsText(e.target.result || '');
+        if (imported.length === 0) {
+          SoundFX.wrong();
+          showToast('Tidak ada siswa baru yang valid (cek format atau duplikasi NISN).', 'error');
+          event.target.value = '';
+          return;
+        }
+        AppState.data.students.push(...imported);
+        AppState.save();
+        SoundFX.victory();
+        showToast(`${imported.length} siswa berhasil diimpor${skipped > 0 ? ` (${skipped} dilewati/duplikat)` : ''}!`, 'success');
+        event.target.value = '';
+        renderApp();
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function importStudentsFromTextarea() {
+      SoundFX.click();
+      const raw = document.getElementById('stu-import-text')?.value || '';
+      if (!raw.trim()) {
+        showToast('Tempel data siswa terlebih dahulu sesuai format template.', 'error');
+        return;
+      }
+      const { imported, skipped } = parseImportedStudentsText(raw);
+      if (imported.length === 0) {
+        SoundFX.wrong();
+        showToast('Tidak ada siswa baru yang valid (cek format ; / Tab atau duplikasi NISN).', 'error');
+        return;
+      }
+      AppState.data.students.push(...imported);
+      AppState.save();
+      SoundFX.victory();
+      showToast(`${imported.length} siswa berhasil diimpor${skipped > 0 ? ` (${skipped} dilewati/duplikat)` : ''}!`, 'success');
+      renderApp();
+    }
+
+    function deleteStudentAccount(studentId) {
+      SoundFX.click();
+      AppState.data.students = AppState.data.students.filter(s => s.id !== studentId);
+      AppState.save();
+      showToast('Akun siswa dihapus.', 'info');
+      renderApp();
+    }
+
+    // ============================================================================
+    // 11. MAIN RENDER ROUTER & BOOTSTRAP
+    // ============================================================================
+    let deferredInstallPrompt = null;
+
+    function initPwaManifest() {
+      try {
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#1E40AF"/><text x="96" y="122" font-size="96" text-anchor="middle">🏆</text></svg>`;
+        const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+        const manifest = {
+          name: 'Arena Belajar Kelas 4 SD',
+          short_name: 'Arena Kelas 4',
+          start_url: './',
+          display: 'standalone',
+          background_color: '#F4F1EA',
+          theme_color: '#1E40AF',
+          icons: [
+            { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+            { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+          ]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const manifestUrl = URL.createObjectURL(blob);
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = manifestUrl;
+        document.head.appendChild(link);
+      } catch (e) {}
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById('pwa-install-btn');
+      if (btn) btn.classList.remove('hidden');
+    });
+
+    function triggerPwaInstall() {
+      SoundFX.click();
+      if (!deferredInstallPrompt) {
+        showInstallGuideModal();
+        return;
+      }
+      deferredInstallPrompt.prompt();
+      deferredInstallPrompt.userChoice.then(() => {
+        deferredInstallPrompt = null;
+        const btn = document.getElementById('pwa-install-btn');
+        if (btn) btn.classList.add('hidden');
+      });
+    }
+
+    function downloadStandaloneHtml() {
+      SoundFX.click();
+      const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'index.html';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('File index.html berhasil diunduh! Siap dikemas ke ZIP/APK atau Netlify Drop.', 'success');
+    }
+
+    async function downloadProjectZip() {
+      SoundFX.click();
+      if (typeof JSZip === 'undefined') {
+        showToast('Pustaka ZIP belum termuat. Gunakan tombol Unduh index.html.', 'error');
+        return;
+      }
+      try {
+        showToast('Menyiapkan file Arena_Belajar_Kelas4.zip...', 'info');
+        const zip = new JSZip();
+
+        const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#1E40AF"/><text x="96" y="122" font-size="96" text-anchor="middle">🏆</text></svg>`;
+        const manifestJson = JSON.stringify({
+          name: 'Arena Belajar Kelas 4 SD',
+          short_name: 'Arena Kelas 4',
+          start_url: './index.html',
+          display: 'standalone',
+          background_color: '#F4F1EA',
+          theme_color: '#1E40AF',
+          icons: [
+            { src: 'icon.svg', sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+            { src: 'icon.svg', sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+          ]
+        }, null, 2);
+
+        const swJs = `self.addEventListener('install', (e) => { self.skipWaiting(); });\nself.addEventListener('activate', (e) => { e.waitUntil(clients.claim()); });\nself.addEventListener('fetch', (e) => { e.respondWith(fetch(e.request).catch(() => caches.match(e.request))); });\n`;
+
+        const guideTxt = [
+          '=== PANDUAN PEMASANGAN ARENA BELAJAR KELAS 4 SD ===',
+          '',
+          'CARA 1: KONVERSI KE FILE .APK (UNTUK DIINSTAL DI HP ANDROID)',
+          '1. Buka situs https://www.webintoapp.com atau https://appsgeyser.com',
+          '2. Pilih opsi Web App / HTML Zip lalu unggah file Arena_Belajar_Kelas4.zip ini.',
+          '3. Unduh file .apk yang dihasilkan, lalu kirim ke grup WhatsApp siswa.',
+          '',
+          'CARA 2: JADIKAN LINK APLIKASI (PWA - GRATIS)',
+          '1. Ekstrak file ZIP ini menjadi satu folder.',
+          '2. Buka https://app.netlify.com/drop lalu seret (drag & drop) folder tersebut.',
+          '3. Bagikan link yang didapat ke WA orang tua -> buka di Chrome -> Tambah ke Layar Utama.',
+          '',
+          'AKUN LOGIN BAWAAN:',
+          '- Guru  : guru4 / 1234',
+          '- Siswa : gunakan NISN terdaftar (contoh: 0151234001) / password: 123'
+        ].join('\n');
+
+        zip.file('index.html', htmlContent);
+        zip.file('manifest.json', manifestJson);
+        zip.file('icon.svg', iconSvg);
+        zip.file('sw.js', swJs);
+        zip.file('PANDUAN_INSTALL_HP.txt', guideTxt);
+
+        const blob = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Arena_Belajar_Kelas4.zip';
+        a.click();
+        URL.revokeObjectURL(url);
+
+        SoundFX.victory();
+        showToast('File Arena_Belajar_Kelas4.zip berhasil diunduh!', 'success');
+      } catch (err) {
+        SoundFX.wrong();
+        showToast('Gagal membuat file ZIP. Coba gunakan tombol Unduh index.html.', 'error');
+      }
+    }
+
+    function showInstallGuideModal() {
+      SoundFX.click();
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b-2 border-slate-100 pb-3">
+            <h3 class="text-lg font-bold text-slate-900">📖 Panduan Pasang di HP Siswa</h3>
+            <button onclick="closeModal()" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 font-extrabold cursor-pointer">✕</button>
+          </div>
+          <ol class="text-xs sm:text-sm font-semibold text-slate-700 space-y-2 list-decimal pl-5 leading-relaxed">
+            <li><b>Via File .APK (Android):</b> Unduh paket <b>Arena_Belajar_Kelas4.zip</b>, unggah ke <b>webintoapp.com</b> atau <b>appsgeyser.com</b> untuk dikonversi menjadi file <b>.apk</b>, lalu kirim ke grup WA siswa.</li>
+            <li><b>Via Chrome (PWA):</b> Buka link aplikasi di Google Chrome HP → ketuk ikon titik tiga (⋮) di pojok kanan atas → pilih <b>Tambahkan ke layar utama / Instal aplikasi</b>.</li>
+            <li><b>Via Safari (iPhone):</b> Buka link di Safari → ketuk tombol Bagikan → pilih <b>Tambahkan ke Layar Utama</b>.</li>
+          </ol>
+          <button onclick="closeModal()" class="btn-3d w-full py-2.5 rounded-xl bg-blue-700 border-blue-950 text-white text-xs font-extrabold cursor-pointer">
+            ✅ Mengerti
+          </button>
+        </div>
+      `);
+    }
+
+    function renderApp() {
+      const root = document.getElementById('app');
+      if (!root) return;
+      if (AppState.session.role === 'teacher') {
+        root.innerHTML = renderTeacherDashboard();
+      } else if (AppState.session.role === 'student') {
+        root.innerHTML = renderStudentDashboard();
+      } else {
+        root.innerHTML = renderLoginScreen();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initPwaManifest();
+      AppState.load();
+      renderApp();
+    });
+  </script>
+
+</body></html>

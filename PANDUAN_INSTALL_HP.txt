@@ -1,0 +1,15 @@
+=== PANDUAN PEMASANGAN ARENA BELAJAR KELAS 4 SD ===
+
+CARA 1: KONVERSI KE FILE .APK (UNTUK DIINSTAL DI HP ANDROID)
+1. Buka situs https://www.webintoapp.com atau https://appsgeyser.com
+2. Pilih opsi Web App / HTML Zip lalu unggah file Arena_Belajar_Kelas4.zip ini.
+3. Unduh file .apk yang dihasilkan, lalu kirim ke grup WhatsApp siswa.
+
+CARA 2: JADIKAN LINK APLIKASI (PWA - GRATIS)
+1. Ekstrak file ZIP ini menjadi satu folder.
+2. Buka https://app.netlify.com/drop lalu seret (drag & drop) folder tersebut.
+3. Bagikan link yang didapat ke WA orang tua -> buka di Chrome -> Tambah ke Layar Utama.
+
+AKUN LOGIN BAWAAN:
+- Guru  : guru4 / 1234
+- Siswa : gunakan NISN terdaftar (contoh: 0151234001) / password: 123
