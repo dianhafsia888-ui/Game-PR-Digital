@@ -594,6 +594,7 @@
       SoundFX.click();
       const student = AppState.data.students.find(s => s.id === studentId);
       if (!student) return;
+      if (!confirm('⚠️ Yakin ingin menghapus foto profil dan kembali ke karakter 2D?')) return;
       student.photoUrl = '';
       AppState.save();
       showToast('Foto dihapus. Kembali ke karakter 2D.', 'info');
@@ -698,7 +699,54 @@
       { id: 'q_pjok_1', subjectId: 'pjok', text: 'Gerak berpindah tempat seperti berjalan, berlari, dan melompat disebut gerak ...', options: ['Non-lokomotor', 'Lokomotor', 'Manipulatif', 'Statis'], answer: 1, explanation: 'Gerak lokomotor adalah gerak tubuh yang ditandai dengan perpindahan tempat dari satu titik ke titik lain.' },
       { id: 'q_pjok_2', subjectId: 'pjok', text: 'Sebelum melakukan olahraga inti sebaiknya kita melakukan ... agar otot tidak cedera.', options: ['Pendinginan', 'Pemanasan', 'Tidur siang', 'Makan banyak'], answer: 1, explanation: 'Pemanasan (warming up) meningkatkan suhu tubuh dan kelenturan otot sebelum berolahraga.' },
       { id: 'q_agm_1', subjectId: 'agama', text: 'Berperilaku jujur, amanah, dan menghormati orang tua serta guru adalah contoh akhlak ...', options: ['Mazmumah (tercela)', 'Mahmudah (terpuji)', 'Sombong', 'Riya'], answer: 1, explanation: 'Akhlak mahmudah adalah sifat dan perilaku baik yang terpuji.' },
-      { id: 'q_agm_2', subjectId: 'agama', text: 'Membantu teman yang sedang kesulitan tanpa membeda-bedakan suku dan agama mencerminkan sikap ...', options: ['Toleransi dan tolong-menolong', 'Egois', 'Acuh tak acuh', 'Iri hati'], answer: 0, explanation: 'Hidup rukun dan saling menolong antarsesama merupakan wujud toleransi yang mulia.' }
+      { id: 'q_agm_2', subjectId: 'agama', text: 'Membantu teman yang sedang kesulitan tanpa membeda-bedakan suku dan agama mencerminkan sikap ...', options: ['Toleransi dan tolong-menolong', 'Egois', 'Acuh tak acuh', 'Iri hati'], answer: 0, explanation: 'Hidup rukun dan saling menolong antarsesama merupakan wujud toleransi yang mulia.' },
+
+      // --- TAMBAHAN SOAL AGAR SETIAP 10 MAPEL MEMILIKI 5 SOAL (KELAS 4 SEMESTER 1) ---
+      // Matematika (+1 -> 5 soal)
+      { id: 'q_mtk_5', subjectId: 'mtk', text: 'Nilai tempat angka 7 pada bilangan 4.725 adalah ...', options: ['Satuan', 'Puluhan', 'Ratusan', 'Ribuan'], answer: 2, explanation: 'Pada bilangan 4.725, angka 4 ribuan, 7 ratusan, 2 puluhan, dan 5 satuan.' },
+
+      // Bahasa Indonesia (+2 -> 5 soal)
+      { id: 'q_bi_4', subjectId: 'bindo', text: 'Kalimat "Adik tidur pulas di kamar." termasuk jenis kalimat ...', options: ['Transitif', 'Intransitif', 'Perintah', 'Tanya'], answer: 1, explanation: 'Kalimat intransitif tidak memerlukan objek setelah predikat (tidur).' },
+      { id: 'q_bi_5', subjectId: 'bindo', text: 'Imbuhan "me-" pada kata dasar "sapu" akan berubah menjadi ...', options: ['mesapu', 'mensapu', 'menyapu', 'mengsapu'], answer: 2, explanation: 'Huruf awal s yang bertemu awalan me- akan luluh menjadi meny-, sehingga menjadi menyapu.' },
+
+      // IPAS (+2 -> 5 soal)
+      { id: 'q_ipas_4', subjectId: 'ipas', text: 'Bagian tumbuhan yang berfungsi menyerap air dan zat hara dari dalam tanah adalah ...', options: ['Daun', 'Batang', 'Akar', 'Bunga'], answer: 2, explanation: 'Akar berfungsi menyerap air dan mineral dari tanah serta menopang tumbuhan.' },
+      { id: 'q_ipas_5', subjectId: 'ipas', text: 'Proses pembuatan makanan oleh tumbuhan hijau dengan bantuan cahaya matahari disebut ...', options: ['Penguapan', 'Fotosintesis', 'Penyerbukan', 'Pelapukan'], answer: 1, explanation: 'Fotosintesis terjadi di daun yang mengandung klorofil dengan bantuan cahaya matahari.' },
+
+      // Pendidikan Pancasila (+3 -> 5 soal)
+      { id: 'q_pp_3', subjectId: 'pancasila', text: 'Sila pertama Pancasila yang berbunyi "Ketuhanan Yang Maha Esa" dilambangkan dengan ...', options: ['Bintang emas', 'Rantai emas', 'Pohon beringin', 'Padi dan kapas'], answer: 0, explanation: 'Lambang sila ke-1 Pancasila adalah bintang emas berlatar hitam.' },
+      { id: 'q_pp_4', subjectId: 'pancasila', text: 'Contoh kewajiban siswa di lingkungan sekolah adalah ...', options: ['Mendapat nilai bagus', 'Menggunakan fasilitas sekolah', 'Mematuhi tata tertib sekolah', 'Bermain saat istirahat'], answer: 2, explanation: 'Mematuhi tata tertib merupakan kewajiban yang harus dijalankan setiap siswa.' },
+      { id: 'q_pp_5', subjectId: 'pancasila', text: 'Keputusan bersama dalam rapat kelas sebaiknya diambil dengan cara ...', options: ['Keinginan sendiri', 'Musyawarah mufakat', 'Memaksa teman', 'Undian saja'], answer: 1, explanation: 'Musyawarah untuk mufakat mencerminkan nilai sila keempat Pancasila.' },
+
+      // Seni Rupa (+3 -> 5 soal)
+      { id: 'q_sr_3', subjectId: 'senirupa', text: 'Warna primer (warna dasar) dalam seni rupa terdiri dari ...', options: ['Merah, kuning, biru', 'Hijau, ungu, oranye', 'Hitam, putih, abu-abu', 'Merah muda, cokelat, emas'], answer: 0, explanation: 'Warna primer adalah merah, kuning, dan biru yang tidak bisa dihasilkan dari campuran warna lain.' },
+      { id: 'q_sr_4', subjectId: 'senirupa', text: 'Campuran warna merah dan kuning akan menghasilkan warna sekunder yaitu ...', options: ['Hijau', 'Ungu', 'Oranye', 'Cokelat'], answer: 2, explanation: 'Mencampur warna primer merah dan kuning menghasilkan warna oranye.' },
+      { id: 'q_sr_5', subjectId: 'senirupa', text: 'Alat yang biasa digunakan untuk mewarnai gambar dengan teknik kering adalah ...', options: ['Cat air', 'Krayon dan pensil warna', 'Tinta bak', 'Cat poster'], answer: 1, explanation: 'Krayon dan pensil warna digunakan tanpa tambahan air (teknik kering).' },
+
+      // Seni Tari (+3 -> 5 soal)
+      { id: 'q_st_3', subjectId: 'senitari', text: 'Tari Sigeh Pengunten berasal dari daerah ...', options: ['Lampung', 'Bali', 'Aceh', 'Papua'], answer: 0, explanation: 'Tari Sigeh Pengunten adalah tari tradisional penyambutan tamu khas Lampung.' },
+      { id: 'q_st_4', subjectId: 'senitari', text: 'Pola garis yang dilalui penari saat bergerak di atas panggung disebut ...', options: ['Tata rias', 'Pola lantai', 'Tata busana', 'Properti'], answer: 1, explanation: 'Pola lantai mengatur arah dan formasi perpindahan penari di panggung.' },
+      { id: 'q_st_5', subjectId: 'senitari', text: 'Gerakan tari yang dilakukan dengan lembut dan pelan cocok diiringi musik bertempo ...', options: ['Cepat', 'Lambat', 'Riuh', 'Teriakan'], answer: 1, explanation: 'Tempo musik yang lambat sesuai dengan karakter gerak tari yang halus dan lembut.' },
+
+      // Bahasa Inggris (+3 -> 5 soal)
+      { id: 'q_en_3', subjectId: 'bing', text: 'What is "perpustakaan" in English?', options: ['Canteen', 'Library', 'Classroom', 'Field'], answer: 1, explanation: 'Perpustakaan dalam bahasa Inggris adalah library.' },
+      { id: 'q_en_4', subjectId: 'bing', text: 'The English word for "pensil" is ...', options: ['Book', 'Ruler', 'Pencil', 'Eraser'], answer: 2, explanation: 'Pencil artinya pensil.' },
+      { id: 'q_en_5', subjectId: 'bing', text: 'How do you say "Selamat pagi" in English?', options: ['Good night', 'Good afternoon', 'Good evening', 'Good morning'], answer: 3, explanation: 'Good morning digunakan untuk menyapa pada pagi hari.' },
+
+      // Bahasa Lampung (+3 -> 5 soal)
+      { id: 'q_lpg_3', subjectId: 'lampung', text: 'Dalam bahasa Lampung, kata "pun" atau "tabik pun" digunakan sebagai ...', options: ['Ucapan marah', 'Salam pembuka sopan', 'Nama makanan', 'Nama tempat'], answer: 1, explanation: 'Tabik pun adalah salam hormat dan pembuka sopan khas masyarakat Lampung.' },
+      { id: 'q_lpg_4', subjectId: 'lampung', text: 'Rumah adat tradisional masyarakat Lampung disebut ...', options: ['Rumah Gadang', 'Joglo', 'Nuwo Sesat', 'Honai'], answer: 2, explanation: 'Nuwo Sesat adalah rumah adat Lampung yang digunakan sebagai balai pertemuan.' },
+      { id: 'q_lpg_5', subjectId: 'lampung', text: 'Kain tenun tradisional khas daerah Lampung adalah ...', options: ['Batik', 'Ulos', 'Tapis', 'Songket'], answer: 2, explanation: 'Kain Tapis merupakan kain tenun khas Lampung yang dihiasi benang emas.' },
+
+      // PJOK (+3 -> 5 soal)
+      { id: 'q_pjok_3', subjectId: 'pjok', text: 'Gerak dasar berpindah tempat seperti berlari, melompat, dan berjalan disebut gerak ...', options: ['Lokomotor', 'Non-lokomotor', 'Manipulatif', 'Statis'], answer: 0, explanation: 'Gerak lokomotor adalah gerak tubuh yang menyebabkan berpindah tempat.' },
+      { id: 'q_pjok_4', subjectId: 'pjok', text: 'Sebelum melakukan olahraga inti, kita sebaiknya melakukan ... agar tidak cedera.', options: ['Makan banyak', 'Pemanasan', 'Tidur siang', 'Pendinginan'], answer: 1, explanation: 'Pemanasan menyiapkan otot dan sendi sebelum aktivitas olahraga.' },
+      { id: 'q_pjok_5', subjectId: 'pjok', text: 'Permainan sepak bola dimainkan oleh ... orang pemain dalam satu tim di lapangan.', options: ['5', '6', '9', '11'], answer: 3, explanation: 'Setiap tim sepak bola terdiri dari 11 pemain termasuk penjaga gawang.' },
+
+      // Pendidikan Agama (+3 -> 5 soal)
+      { id: 'q_agm_3', subjectId: 'agama', text: 'Berkata jujur dan tidak berbohong kepada orang tua maupun guru termasuk perilaku ...', options: ['Terpuji', 'Tercela', 'Sombong', 'Malas'], answer: 0, explanation: 'Kejujuran adalah perilaku terpuji yang membawa kebaikan dan kepercayaan.' },
+      { id: 'q_agm_4', subjectId: 'agama', text: 'Sebelum dan sesudah makan, kita dianjurkan untuk selalu ...', options: ['Berlari', 'Berdoa', 'Berteriak', 'Bermain'], answer: 1, explanation: 'Berdoa merupakan wujud rasa syukur atas rezeki yang diberikan Tuhan.' },
+      { id: 'q_agm_5', subjectId: 'agama', text: 'Sikap menghormati teman yang berbeda agama disebut ...', options: ['Toleransi', 'Iri hati', 'Bermalas-malasan', 'Egois'], answer: 0, explanation: 'Toleransi menjaga kerukunan antarumat beragama di sekolah dan masyarakat.' }
     ];
 
     // ============================================================================
@@ -994,19 +1042,35 @@
         missions: [
           {
             id: 'M401',
-            title: 'Misi Pecahan & Bangun Datar',
+            title: 'Misi 1: Matematika (Bilangan & Pecahan)',
             subjectId: 'mtk',
-            dueDate: 'Jumat, Pekan Ini',
-            questionIds: ['q_mtk_1', 'q_mtk_2', 'q_mtk_3', 'q_mtk_4'],
-            createdAt: Date.now() - 86400000
+            dueDate: 'Semester 1',
+            questionIds: ['q_mtk_1', 'q_mtk_2', 'q_mtk_3', 'q_mtk_4', 'q_mtk_5'],
+            createdAt: Date.now() - 86400000 * 4
           },
           {
             id: 'M402',
-            title: 'Tantangan Perubahan Wujud Zat',
+            title: 'Misi 2: Bahasa Indonesia (Kalimat & Teks)',
+            subjectId: 'bindo',
+            dueDate: 'Semester 1',
+            questionIds: ['q_bi_1', 'q_bi_2', 'q_bi_3', 'q_bi_4', 'q_bi_5'],
+            createdAt: Date.now() - 86400000 * 3
+          },
+          {
+            id: 'M403',
+            title: 'Misi 3: Pend. Pancasila (Nilai & Aturan)',
+            subjectId: 'pancasila',
+            dueDate: 'Semester 1',
+            questionIds: ['q_pp_1', 'q_pp_2', 'q_pp_3', 'q_pp_4', 'q_pp_5'],
+            createdAt: Date.now() - 86400000 * 2
+          },
+          {
+            id: 'M404',
+            title: 'Misi 4: IPAS (Tumbuhan & Wujud Zat)',
             subjectId: 'ipas',
-            dueDate: 'Sabtu, Pekan Ini',
-            questionIds: ['q_ipas_1', 'q_ipas_2', 'q_ipas_3'],
-            createdAt: Date.now() - 43200000
+            dueDate: 'Semester 1',
+            questionIds: ['q_ipas_1', 'q_ipas_2', 'q_ipas_3', 'q_ipas_4', 'q_ipas_5'],
+            createdAt: Date.now() - 86400000
           }
         ],
         submissions: [
@@ -1513,7 +1577,7 @@
                     🚀 Peta Misi (${totalMissions})
                   </button>
                   <button onclick="setStudentTab('practice')" class="btn-3d px-4 py-1.5 rounded-2xl text-xs font-extrabold cursor-pointer ${tab === 'practice' ? 'bg-amber-400 border-amber-700 text-slate-950' : 'bg-blue-700 border-blue-950 text-blue-100 hover:bg-blue-600'}">
-                    🗺️ Pulau Mapel (10)
+                    ⚔️ Zona Latihan
                   </button>
                   <button onclick="setStudentTab('arena')" class="btn-3d px-4 py-1.5 rounded-2xl text-xs font-extrabold cursor-pointer ${tab === 'arena' ? 'bg-amber-400 border-amber-700 text-slate-950' : 'bg-blue-700 border-blue-950 text-blue-100 hover:bg-blue-600'}">
                     🏆 Podium Rank
@@ -1624,7 +1688,7 @@
             <div class="card-kawaii p-8 text-center space-y-2 quest-hmap-canvas border-emerald-400">
               <div class="text-5xl">🧭</div>
               <div class="text-base font-bold text-slate-900">Belum ada misi PR di peta</div>
-              <p class="text-xs font-bold text-slate-700">Sambil menunggu misi dari guru, jelajahi <b>Pulau Latihan</b> untuk mengasah kemampuan!</p>
+              <p class="text-xs font-bold text-slate-700">Sambil menunggu misi dari guru, jelajahi <b>Zona Latihan</b> untuk mengasah kemampuan!</p>
             </div>
           ` : `
             <!-- KONTROL GESER PETA -->
@@ -1776,10 +1840,10 @@
               </div>
               <div>
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="px-2 py-0.5 rounded-full bg-sky-600 text-white text-[10px] font-black uppercase">Pulau Latihan Bebas</span>
+                  <span class="px-2 py-0.5 rounded-full bg-sky-600 text-white text-[10px] font-black uppercase">Zona Latihan • 10 Pulau</span>
                   <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold">Tidak Memengaruhi Rank & Level</span>
                 </div>
-                <h2 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight mt-0.5">Jelajahi 10 Pulau Mapel!</h2>
+                <h2 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight mt-0.5">Jelajahi 10 Zona Latihan!</h2>
                 <p class="text-xs font-bold text-slate-600">Geser peta laut ke samping dan pilih pulau untuk berlatih santai.</p>
               </div>
             </div>
@@ -2159,7 +2223,7 @@
               </div>
               <div>
                 <h2 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Podium Juara Kelas 4</h2>
-                <p class="text-xs font-bold text-amber-900">Urutan: <b>Nilai Misi Guru Tertinggi</b> lalu <b>Waktu Tercepat</b> (Pulau Latihan tidak memengaruhi Rank).</p>
+                <p class="text-xs font-bold text-amber-900">Urutan: <b>Nilai Misi Guru Tertinggi</b> lalu <b>Waktu Tercepat</b> (Zona Latihan tidak memengaruhi Rank).</p>
               </div>
             </div>
             <select onchange="setArenaFilter(this.value)" class="px-3.5 py-2.5 rounded-2xl border-2 border-amber-500 bg-white text-xs font-extrabold text-slate-900 outline-none">
@@ -2466,6 +2530,9 @@
 
     function deleteMission(missionId) {
       SoundFX.click();
+      const target = AppState.data.missions.find(m => m.id === missionId);
+      const label = target ? `"${target.title}"` : 'misi ini';
+      if (!confirm(`⚠️ Yakin ingin menghapus misi ${label}?\nData misi yang dihapus tidak bisa dikembalikan.`)) return;
       AppState.data.missions = AppState.data.missions.filter(m => m.id !== missionId);
       AppState.save();
       showToast('Misi PR dihapus.', 'info');
@@ -2734,12 +2801,15 @@
 
     function removeManualDraftQuestion(idx) {
       SoundFX.click();
+      if (!confirm('⚠️ Hapus soal ini dari daftar draf manual?')) return;
       AppState.session.manualDraftQuestions.splice(idx, 1);
       renderApp();
     }
 
     function clearManualDrafts() {
       SoundFX.click();
+      if ((AppState.session.manualDraftQuestions || []).length === 0) return;
+      if (!confirm('⚠️ Yakin ingin mengosongkan semua draf paket soal manual yang belum disimpan?')) return;
       AppState.session.manualDraftQuestions = [];
       showToast('Daftar paket soal manual dikosongkan.', 'info');
       renderApp();
@@ -3128,6 +3198,9 @@
 
     function deleteBankQuestion(qId) {
       SoundFX.click();
+      const target = AppState.data.questions.find(q => q.id === qId);
+      const preview = target ? `"${String(target.text || '').slice(0, 60)}..."` : 'soal ini';
+      if (!confirm(`⚠️ Yakin ingin menghapus soal ${preview} dari Bank Soal?\nSoal yang dihapus tidak bisa dikembalikan.`)) return;
       AppState.data.questions = AppState.data.questions.filter(q => q.id !== qId);
       AppState.save();
       showToast('Soal dihapus dari bank soal.', 'info');
@@ -3520,6 +3593,9 @@
 
     function deleteStudentAccount(studentId) {
       SoundFX.click();
+      const target = AppState.data.students.find(s => s.id === studentId);
+      const label = target ? `"${target.name}" (NISN: ${target.nisn || '-'})` : 'siswa ini';
+      if (!confirm(`⚠️ Yakin ingin menghapus akun siswa ${label}?\nData akun siswa akan terhapus permanen.`)) return;
       AppState.data.students = AppState.data.students.filter(s => s.id !== studentId);
       AppState.save();
       showToast('Akun siswa dihapus.', 'info');
