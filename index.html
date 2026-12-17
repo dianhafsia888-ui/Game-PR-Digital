@@ -15,26 +15,106 @@
   <style>
     body {
       font-family: 'Nunito', sans-serif;
-      background-color: #F4F1EA;
+      background-color: #FFF9EE;
+      background-image: radial-gradient(#FDE68A 1.6px, transparent 1.6px);
+      background-size: 26px 26px;
       color: #1E293B;
       overflow-x: hidden;
     }
     h1, h2, h3, .font-game {
       font-family: 'Fredoka', sans-serif;
+      letter-spacing: 0.01em;
     }
     .btn-3d {
-      transition: transform 0.1s ease, box-shadow 0.1s ease;
-      border-bottom-width: 4px;
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), border-bottom-width 0.1s ease, filter 0.12s ease;
+      border-bottom-width: 5px;
+      border-top: 2px solid rgba(255,255,255,0.35);
+      box-shadow: 0 3px 0 rgba(15,23,42,0.12);
+    }
+    .btn-3d:hover:not(:disabled) {
+      filter: brightness(1.04);
+      transform: translateY(-1px);
     }
     .btn-3d:active:not(:disabled) {
       transform: translateY(3px);
-      border-bottom-width: 1px;
+      border-bottom-width: 2px;
+      box-shadow: 0 1px 0 rgba(15,23,42,0.12);
     }
     .card-game {
-      border: 2px solid #CBD5E1;
+      border: 3px solid #CBD5E1;
+      border-bottom-width: 6px;
+      border-radius: 1.5rem;
+      background-color: #FFFFFF;
+      box-shadow: 0 6px 14px -6px rgba(15,23,42,0.10), inset 0 2px 0 rgba(255,255,255,0.9);
+    }
+    .card-kawaii {
+      border: 3px solid #E2E8F0;
+      border-bottom-width: 7px;
+      border-radius: 1.75rem;
+      background-color: #FFFFFF;
+      box-shadow: 0 8px 18px -8px rgba(15,23,42,0.12), inset 0 3px 0 rgba(255,255,255,0.95);
+    }
+    .game-hud-pill {
+      border: 2px solid rgba(15,23,42,0.2);
+      border-bottom-width: 4px;
+      border-radius: 9999px;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.45);
+    }
+    .realm-tile {
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+      border-width: 3px;
+      border-bottom-width: 7px;
+      border-radius: 1.6rem;
+      box-shadow: 0 8px 14px -8px rgba(15,23,42,0.16), inset 0 3px 0 rgba(255,255,255,0.75);
+    }
+    .realm-tile:hover {
+      transform: translateY(-4px) scale(1.02);
+    }
+    .realm-tile:active {
+      transform: translateY(3px) scale(0.98);
+      border-bottom-width: 3px;
+    }
+    .xp-track {
+      background-color: #1E3A8A;
+      border: 2px solid #0F172A;
+      border-radius: 9999px;
+      overflow: hidden;
+      height: 12px;
+      box-shadow: inset 0 2px 3px rgba(0,0,0,0.28);
+    }
+    .xp-fill {
+      height: 100%;
+      background-color: #FBBF24;
+      border-radius: 9999px;
+      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: inset 0 -2px 0 #D97706, inset 0 2px 0 #FEF08A;
+    }
+    .stage-badge {
+      border: 3px solid #0F172A;
       border-bottom-width: 5px;
+      box-shadow: 0 4px 0 rgba(15,23,42,0.12), inset 0 2px 0 rgba(255,255,255,0.5);
+    }
+    .podium-block {
+      border: 3px solid #0F172A;
+      border-bottom-width: 6px;
+      border-radius: 1.25rem 1.25rem 0.6rem 0.6rem;
+      box-shadow: inset 0 3px 0 rgba(255,255,255,0.55);
+    }
+    .quiz-option-3d {
+      border: 3px solid #CBD5E1;
+      border-bottom-width: 6px;
       border-radius: 1.25rem;
       background-color: #FFFFFF;
+      transition: transform 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
+    }
+    .quiz-option-3d:hover {
+      transform: translateY(-2px);
+      border-color: #3B82F6;
+      background-color: #EFF6FF;
+    }
+    .quiz-option-3d:active {
+      transform: translateY(3px);
+      border-bottom-width: 2px;
     }
     @keyframes popIn {
       0% { transform: scale(0.92); opacity: 0; }
@@ -56,17 +136,16 @@
       pointer-events: none;
       animation: confettiFall 2.2s linear forwards;
     }
-    /* Animasi lembut untuk karakter 2D */
     @keyframes charFloat {
       0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-3px); }
+      50% { transform: translateY(-4px); }
     }
     @keyframes charBounce {
       0%, 100% { transform: scale(1) translateY(0); }
-      50% { transform: scale(1.04) translateY(-2px); }
+      50% { transform: scale(1.05) translateY(-2px); }
     }
     .anim-char-float {
-      animation: charFloat 2.6s ease-in-out infinite;
+      animation: charFloat 2.8s ease-in-out infinite;
     }
     .anim-char-bounce {
       animation: charBounce 2.2s ease-in-out infinite;
@@ -74,6 +153,7 @@
     @media print {
       body {
         background: #FFFFFF !important;
+        background-image: none !important;
       }
       .no-print {
         display: none !important;
@@ -81,7 +161,7 @@
       .print-only {
         display: block !important;
       }
-      .card-game {
+      .card-game, .card-kawaii {
         border: 1px solid #94A3B8 !important;
         box-shadow: none !important;
       }
@@ -1190,81 +1270,107 @@
       }
 
       const tab = AppState.session.studentTab;
-      const level = Math.floor((student.xp || 0) / 100) + 1;
-      const xpProgress = (student.xp || 0) % 100;
-      const tier = getLevelTierFrame(student.xp || 0);
+      const xpTotal = student.xp || 0;
+      const level = Math.floor(xpTotal / 100) + 1;
+      const xpProgress = xpTotal % 100;
+      const stars = student.stars || 0;
+      const tier = getLevelTierFrame(xpTotal);
+
+      const totalMissions = AppState.data.missions.length;
+      const doneMissionIds = new Set(
+        AppState.data.submissions
+          .filter(s => s.studentId === student.id && s.missionId && s.missionId !== 'practice')
+          .map(s => s.missionId)
+      );
+      const completedCount = AppState.data.missions.filter(m => doneMissionIds.has(m.id)).length;
 
       return `
-        <div class="min-h-screen flex flex-col pb-24 sm:pb-8">
-          <header class="bg-blue-800 text-white sticky top-0 z-30 shadow-md">
-            <div class="max-w-5xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                <button onclick="openAvatarModal('${student.id}')" class="shrink-0 cursor-pointer relative group" title="Ubah Foto atau Karakter 2D">
-                  ${renderStudentAvatarHtml(student, 'w-12 h-12 sm:w-14 sm:h-14')}
-                  <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-amber-400 text-slate-950 text-[10px] flex items-center justify-center border border-white shadow-xs">📷</span>
+        <div class="min-h-screen flex flex-col pb-24 sm:pb-10">
+          <!-- GAME HUD HEADER -->
+          <header class="bg-blue-700 text-white sticky top-0 z-30 border-b-4 border-blue-950 shadow-lg">
+            <div class="max-w-5xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+              <!-- Player Card -->
+              <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                <button onclick="openAvatarModal('${student.id}')" class="shrink-0 cursor-pointer relative group" title="Ganti Avatar 3D">
+                  <div class="rounded-2xl p-0.5 bg-amber-300 border-2 border-slate-900 shadow-sm anim-char-float">
+                    ${renderStudentAvatarHtml(student, 'w-11 h-11 sm:w-14 sm:h-14')}
+                  </div>
+                  <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black flex items-center justify-center border-2 border-slate-900">Lv${level}</span>
                 </button>
-                <div class="min-w-0">
+                <div class="min-w-0 flex-1 max-w-[230px]">
                   <div class="flex items-center gap-1.5">
-                    <h1 class="text-sm sm:text-lg font-bold truncate">${escapeHtml(student.name)}</h1>
-                    <span class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-950 text-amber-300">
-                      Kelas 4
+                    <h1 class="text-sm sm:text-base font-bold truncate leading-tight">${escapeHtml(student.name)}</h1>
+                    <span class="hidden md:inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-950 text-amber-300 border border-blue-800 shrink-0">
+                      ${escapeHtml(tier.title)}
                     </span>
                   </div>
-                  <div class="text-[11px] font-bold text-blue-200 truncate">
-                    Lv.${level} • ${tier.label}
-                  </div>
-                  <div class="w-32 sm:w-44 h-2 bg-blue-950 rounded-full overflow-hidden mt-1">
-                    <div class="h-full bg-amber-400 rounded-full" style="width:${xpProgress}%"></div>
+                  <div class="flex items-center gap-2 mt-1">
+                    <div class="xp-track flex-1">
+                      <div class="xp-fill" style="width:${xpProgress}%"></div>
+                    </div>
+                    <span class="text-[10px] sm:text-[11px] font-black text-amber-200 shrink-0">${xpProgress}/100 XP</span>
                   </div>
                 </div>
               </div>
 
-              <div class="flex items-center gap-2 shrink-0">
-                <div class="hidden md:flex items-center gap-2 bg-blue-900/80 px-3 py-1.5 rounded-xl border border-blue-700 text-xs font-extrabold">
-                  <span>⭐ ${student.stars || 0}</span>
-                  <span>•</span>
-                  <span>⚡ ${student.xp || 0} XP</span>
+              <!-- HUD Stat Chips & Logout -->
+              <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <div class="game-hud-pill bg-amber-400 text-slate-950 px-2.5 sm:px-3 py-1 flex items-center gap-1 text-xs sm:text-sm font-black">
+                  <span>⭐</span><span>${stars}</span>
                 </div>
-                <button onclick="logoutAccount()" class="btn-3d bg-rose-600 border-rose-900 text-white px-2.5 sm:px-3 py-2 rounded-xl text-xs font-extrabold cursor-pointer">
+                <div class="hidden sm:flex game-hud-pill bg-emerald-400 text-slate-950 px-3 py-1 items-center gap-1 text-xs sm:text-sm font-black">
+                  <span>⚡</span><span>${xpTotal} XP</span>
+                </div>
+                <button onclick="logoutAccount()" class="btn-3d bg-rose-500 border-rose-900 text-white px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold cursor-pointer">
                   Keluar
                 </button>
               </div>
             </div>
 
-            <div class="hidden sm:block bg-blue-900 border-t border-blue-700">
-              <div class="max-w-5xl mx-auto px-6 py-2 flex gap-2">
-                <button onclick="setStudentTab('missions')" class="px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${tab === 'missions' ? 'bg-amber-400 text-slate-950' : 'text-blue-100 hover:bg-blue-800'}">
-                  🎯 Misi PR Guru (${AppState.data.missions.length})
-                </button>
-                <button onclick="setStudentTab('practice')" class="px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${tab === 'practice' ? 'bg-amber-400 text-slate-950' : 'text-blue-100 hover:bg-blue-800'}">
-                  📚 Latihan 10 Mapel
-                </button>
-                <button onclick="setStudentTab('arena')" class="px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${tab === 'arena' ? 'bg-amber-400 text-slate-950' : 'text-blue-100 hover:bg-blue-800'}">
-                  🏆 Rank Arena
-                </button>
+            <!-- DESKTOP GAME DOCK -->
+            <div class="hidden sm:block bg-blue-800 border-t-2 border-blue-900">
+              <div class="max-w-5xl mx-auto px-6 py-2 flex items-center justify-between gap-2">
+                <div class="flex gap-2">
+                  <button onclick="setStudentTab('missions')" class="btn-3d px-4 py-1.5 rounded-2xl text-xs font-extrabold cursor-pointer ${tab === 'missions' ? 'bg-amber-400 border-amber-700 text-slate-950' : 'bg-blue-700 border-blue-950 text-blue-100 hover:bg-blue-600'}">
+                    🚀 Peta Misi (${totalMissions})
+                  </button>
+                  <button onclick="setStudentTab('practice')" class="btn-3d px-4 py-1.5 rounded-2xl text-xs font-extrabold cursor-pointer ${tab === 'practice' ? 'bg-amber-400 border-amber-700 text-slate-950' : 'bg-blue-700 border-blue-950 text-blue-100 hover:bg-blue-600'}">
+                    🗺️ Pulau Mapel (10)
+                  </button>
+                  <button onclick="setStudentTab('arena')" class="btn-3d px-4 py-1.5 rounded-2xl text-xs font-extrabold cursor-pointer ${tab === 'arena' ? 'bg-amber-400 border-amber-700 text-slate-950' : 'bg-blue-700 border-blue-950 text-blue-100 hover:bg-blue-600'}">
+                    🏆 Podium Rank
+                  </button>
+                </div>
+                <div class="text-[11px] font-extrabold text-blue-100 bg-blue-900 px-3 py-1 rounded-full border border-blue-700">
+                  🎯 Misi Selesai: ${completedCount}/${totalMissions}
+                </div>
               </div>
             </div>
           </header>
 
-          <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-5">
+          <!-- MAIN GAME LOBBY AREA -->
+          <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
             ${tab === 'missions' ? renderStudentMissionsTab(student) : ''}
             ${tab === 'practice' ? renderStudentPracticeTab() : ''}
             ${tab === 'arena' ? renderRankArenaTab(student.id) : ''}
           </main>
 
-          <nav class="sm:hidden fixed bottom-0 inset-x-0 bg-white border-t-2 border-slate-200 z-30 grid grid-cols-3 gap-1 p-1.5 shadow-lg">
-            <button onclick="setStudentTab('missions')" class="py-2 rounded-xl flex flex-col items-center text-[11px] font-extrabold cursor-pointer ${tab === 'missions' ? 'bg-blue-700 text-white' : 'text-slate-600'}">
-              <span class="text-base">🎯</span>
-              <span>Misi PR</span>
-            </button>
-            <button onclick="setStudentTab('practice')" class="py-2 rounded-xl flex flex-col items-center text-[11px] font-extrabold cursor-pointer ${tab === 'practice' ? 'bg-blue-700 text-white' : 'text-slate-600'}">
-              <span class="text-base">📚</span>
-              <span>Latihan</span>
-            </button>
-            <button onclick="setStudentTab('arena')" class="py-2 rounded-xl flex flex-col items-center text-[11px] font-extrabold cursor-pointer ${tab === 'arena' ? 'bg-blue-700 text-white' : 'text-slate-600'}">
-              <span class="text-base">🏆</span>
-              <span>Rank Arena</span>
-            </button>
+          <!-- MOBILE GAME CONSOLE DOCK -->
+          <nav class="sm:hidden fixed bottom-0 inset-x-0 bg-white border-t-4 border-slate-200 z-30 px-2 py-2 shadow-2xl">
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="setStudentTab('missions')" class="btn-3d py-2 rounded-2xl flex flex-col items-center text-[11px] font-extrabold cursor-pointer ${tab === 'missions' ? 'bg-amber-400 border-amber-700 text-slate-950' : 'bg-slate-100 border-slate-300 text-slate-600'}">
+                <span class="text-lg leading-none mb-0.5">🚀</span>
+                <span>Misi</span>
+              </button>
+              <button onclick="setStudentTab('practice')" class="btn-3d py-2 rounded-2xl flex flex-col items-center text-[11px] font-extrabold cursor-pointer ${tab === 'practice' ? 'bg-emerald-400 border-emerald-700 text-slate-950' : 'bg-slate-100 border-slate-300 text-slate-600'}">
+                <span class="text-lg leading-none mb-0.5">🗺️</span>
+                <span>Mapel</span>
+              </button>
+              <button onclick="setStudentTab('arena')" class="btn-3d py-2 rounded-2xl flex flex-col items-center text-[11px] font-extrabold cursor-pointer ${tab === 'arena' ? 'bg-sky-400 border-sky-700 text-slate-950' : 'bg-slate-100 border-slate-300 text-slate-600'}">
+                <span class="text-lg leading-none mb-0.5">🏆</span>
+                <span>Rank</span>
+              </button>
+            </div>
           </nav>
         </div>
       `;
@@ -1279,63 +1385,126 @@
     function renderStudentMissionsTab(student) {
       const missions = AppState.data.missions;
       const kktp = AppState.data.settings.kktp;
+      const doneIds = new Set(
+        AppState.data.submissions
+          .filter(s => s.studentId === student.id && s.missionId && s.missionId !== 'practice')
+          .map(s => s.missionId)
+      );
+      const doneCount = missions.filter(m => doneIds.has(m.id)).length;
+      const pct = missions.length > 0 ? Math.round((doneCount / missions.length) * 100) : 0;
 
       return `
         <div class="space-y-5 animate-pop">
-          <div class="card-game p-4 sm:p-5 bg-amber-50 border-amber-300 space-y-2.5">
-            <div class="flex items-center justify-between">
-              <h2 class="text-sm sm:text-base font-bold text-amber-950">📲 Punya Kode Misi PR dari WhatsApp Guru?</h2>
-              <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-amber-200 text-amber-900">ABK4</span>
+          <!-- INFOGRAPHIC HERO QUEST PROGRESS BANNER -->
+          <div class="card-kawaii p-4 sm:p-5 bg-sky-100 border-sky-400 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-14 h-14 rounded-2xl bg-sky-500 border-2 border-slate-900 border-b-4 flex items-center justify-center text-3xl shrink-0 anim-char-bounce">
+                🚀
+              </div>
+              <div>
+                <div class="inline-block px-2.5 py-0.5 rounded-full bg-sky-600 text-white text-[10px] font-black uppercase tracking-wider">Peta Petualangan PR</div>
+                <h2 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight mt-0.5">Selesaikan Semua Stage!</h2>
+                <p class="text-xs font-bold text-slate-700">${doneCount} dari ${missions.length} Misi Tuntas • Progres ${pct}%</p>
+              </div>
             </div>
-            <div class="flex flex-col sm:flex-row gap-2">
-              <input id="student-import-code" type="text" placeholder="Tempel kode misi ABK4:... di sini"
-                class="flex-1 px-3.5 py-2.5 rounded-xl border-2 border-amber-300 bg-white text-xs font-bold outline-none focus:border-blue-600" />
-              <button onclick="importMissionFromCode(document.getElementById('student-import-code').value)"
-                class="btn-3d px-4 py-2.5 rounded-xl bg-amber-500 border-amber-700 text-slate-950 font-extrabold text-xs cursor-pointer shrink-0">
-                📥 Muat Misi
-              </button>
+            <div class="w-full sm:w-44 space-y-1">
+              <div class="h-4 bg-white rounded-full border-2 border-slate-900 overflow-hidden p-0.5">
+                <div class="h-full bg-emerald-400 rounded-full transition-all duration-500" style="width:${pct}%"></div>
+              </div>
+              <div class="flex justify-between text-[10px] font-black text-slate-700">
+                <span>Start</span>
+                <span>Juara Kelas! 🏆</span>
+              </div>
             </div>
           </div>
 
-          <div>
-            <h2 class="text-lg sm:text-xl font-bold text-slate-900 mb-3">🎯 Daftar Misi PR Kelas 4 (${missions.length})</h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              ${missions.map(m => {
-                const subj = getSubject(m.subjectId);
-                const mySubs = AppState.data.submissions.filter(s => s.studentId === student.id && s.missionId === m.id);
-                const bestSub = mySubs.length > 0
-                  ? mySubs.reduce((a, b) => (b.score > a.score || (b.score === a.score && b.durationSec < a.durationSec)) ? b : a)
-                  : null;
-                const passed = bestSub && bestSub.score >= kktp;
+          <!-- QUEST STAGES GRID -->
+          <div class="space-y-3">
+            ${missions.length === 0 ? `
+              <div class="card-kawaii p-8 text-center space-y-2">
+                <div class="text-5xl">🗺️</div>
+                <div class="text-base font-bold text-slate-800">Belum ada misi PR dari guru</div>
+                <p class="text-xs font-bold text-slate-500">Sambil menunggu, mainkan latihan seru di tab <b>Pulau Mapel</b>!</p>
+              </div>
+            ` : `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                ${missions.map((m, idx) => {
+                  const subj = getSubject(m.subjectId);
+                  const mySubs = AppState.data.submissions.filter(s => s.studentId === student.id && s.missionId === m.id);
+                  const bestSub = mySubs.length > 0
+                    ? mySubs.reduce((a, b) => (b.score > a.score || (b.score === a.score && b.durationSec < a.durationSec)) ? b : a)
+                    : null;
+                  const passed = bestSub && bestSub.score >= kktp;
+                  const starCount = !bestSub ? 0 : bestSub.score >= 90 ? 3 : bestSub.score >= kktp ? 2 : 1;
+                  const starStr = [0, 1, 2].map(i => i < starCount ? '⭐' : '☆').join('');
 
-                return `
-                  <div class="card-game p-4 sm:p-5 flex flex-col justify-between gap-4">
-                    <div class="space-y-2">
-                      <div class="flex items-center justify-between gap-2">
-                        <span class="px-2.5 py-1 rounded-full text-xs font-extrabold" style="background-color:${subj.light}; color:${subj.text};">
-                          ${subj.icon} ${escapeHtml(subj.name)}
-                        </span>
-                        ${bestSub
-                          ? `<span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${passed ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-                              Nilai: ${bestSub.score} (${bestSub.durationSec}d)
-                            </span>`
-                          : `<span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-blue-100 text-blue-800">Baru</span>`
-                        }
+                  return `
+                    <div class="card-kawaii p-4 sm:p-5 flex flex-col justify-between gap-4 relative overflow-hidden" style="border-color:${subj.border};">
+                      <div class="flex items-start gap-3">
+                        <!-- Stage Number Badge -->
+                        <div class="stage-badge w-12 h-12 rounded-2xl flex flex-col items-center justify-center text-white shrink-0 font-game" style="background-color:${subj.bg};">
+                          <span class="text-[9px] font-black leading-none opacity-90">STAGE</span>
+                          <span class="text-lg font-bold leading-tight">${String(idx + 1).padStart(2, '0')}</span>
+                        </div>
+
+                        <div class="flex-1 min-w-0">
+                          <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1">
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border" style="background-color:${subj.light}; color:${subj.text}; border-color:${subj.border};">
+                              ${subj.icon} ${escapeHtml(subj.name)}
+                            </span>
+                            ${bestSub
+                              ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-black border ${passed ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-amber-100 text-amber-800 border-amber-300'}">
+                                  ${passed ? '✅ TUNTAS' : '🔄 COBA LAGI'}
+                                </span>`
+                              : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-rose-100 text-rose-700 border border-rose-300">✨ BARU</span>`
+                            }
+                          </div>
+                          <h3 class="text-base sm:text-lg font-bold text-slate-900 leading-snug">${escapeHtml(m.title)}</h3>
+                          <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] font-bold text-slate-600">
+                            <span>📝 ${m.questionIds.length} Soal</span>
+                            ${m.dueDate ? `<span>• ⏰ ${escapeHtml(m.dueDate)}</span>` : ''}
+                            ${bestSub ? `<span>• ⚡ ${bestSub.durationSec}d</span>` : ''}
+                          </div>
+                        </div>
                       </div>
-                      <h3 class="text-base sm:text-lg font-bold text-slate-900">${escapeHtml(m.title)}</h3>
-                      <p class="text-xs font-bold text-slate-500">
-                        📝 ${m.questionIds.length} Soal Pilihan Ganda ${m.dueDate ? `• ⏰ ${escapeHtml(m.dueDate)}` : ''}
-                      </p>
-                    </div>
 
-                    <button onclick="startMissionQuiz('${m.id}')"
-                      class="btn-3d w-full py-3 rounded-2xl text-white font-extrabold text-sm cursor-pointer"
-                      style="background-color:${subj.bg}; border-color:#0F172A;">
-                      ${bestSub ? '🔄 Kerjakan Ulang (Kejar Waktu Tercepat!)' : '▶️ Mulai Misi Sekarang'}
-                    </button>
-                  </div>
-                `;
-              }).join('')}
+                      <!-- Bottom Score + Play Action -->
+                      <div class="flex items-center justify-between gap-3 pt-2 border-t-2 border-dashed border-slate-200">
+                        <div class="flex flex-col">
+                          <span class="text-sm leading-none tracking-wider">${starStr}</span>
+                          <span class="text-[11px] font-black text-slate-600 mt-1">
+                            ${bestSub ? `Skor Terbaik: ${bestSub.score}` : 'Belum dimainkan'}
+                          </span>
+                        </div>
+                        <button onclick="startMissionQuiz('${m.id}')"
+                          class="btn-3d px-5 py-2.5 rounded-2xl text-white font-extrabold text-xs sm:text-sm cursor-pointer shrink-0"
+                          style="background-color:${subj.bg}; border-color:#0F172A;">
+                          ${bestSub ? '⚡ MAIN LAGI' : '▶️ MAINKAN'}
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+
+          <!-- TIKET KODE MISI WHATSAPP (GAME VOUCHER STYLE) -->
+          <div class="card-kawaii p-4 bg-amber-100 border-amber-400 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xl">🎟️</span>
+                <h2 class="text-sm font-bold text-amber-950">Tiket Kode Misi dari Guru</h2>
+              </div>
+              <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 border border-amber-700">KODE ABK4</span>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="student-import-code" type="text" placeholder="Tempel kode misi ABK4:... dari WhatsApp"
+                class="flex-1 px-3.5 py-2.5 rounded-2xl border-2 border-amber-400 bg-white text-xs font-bold outline-none focus:border-blue-600" />
+              <button onclick="importMissionFromCode(document.getElementById('student-import-code').value)"
+                class="btn-3d px-5 py-2.5 rounded-2xl bg-amber-400 border-amber-700 text-slate-950 font-extrabold text-xs cursor-pointer shrink-0">
+                📥 Muat Misi
+              </button>
             </div>
           </div>
         </div>
@@ -1345,25 +1514,34 @@
     function renderStudentPracticeTab() {
       return `
         <div class="space-y-4 animate-pop">
-          <div>
-            <h2 class="text-lg sm:text-xl font-bold text-slate-900">📚 Arena Latihan Mandiri (10 Mapel Kelas 4)</h2>
-            <p class="text-xs font-semibold text-slate-600">Pilih mata pelajaran untuk berlatih soal dan mengumpulkan XP serta Bintang!</p>
+          <div class="card-kawaii p-4 sm:p-5 bg-emerald-100 border-emerald-400 flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-500 border-2 border-slate-900 border-b-4 flex items-center justify-center text-2xl shrink-0">
+              🗺️
+            </div>
+            <div>
+              <div class="inline-block px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black uppercase">Pulau Latihan</div>
+              <h2 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Pilih Pulau Mapel Favoritmu!</h2>
+              <p class="text-xs font-bold text-emerald-900">Mainkan kuis santai 10 mapel untuk panen XP & Bintang tanpa batas.</p>
+            </div>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
             ${SUBJECTS.map(subj => {
               const qCount = AppState.data.questions.filter(q => q.subjectId === subj.id).length;
               return `
                 <button onclick="startPracticeQuiz('${subj.id}')"
-                  class="card-game p-4 text-left flex flex-col justify-between gap-3 hover:scale-[1.02] transition cursor-pointer"
-                  style="background-color:${subj.light}; border-color:${subj.border};">
-                  <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-2xl text-white shadow-xs" style="background-color:${subj.bg};">
+                  class="realm-tile p-4 text-center flex flex-col items-center justify-between gap-3 cursor-pointer"
+                  style="background-color:${subj.light}; border-color:${subj.bg};">
+                  <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl text-white border-2 border-slate-900 border-b-4 shadow-sm" style="background-color:${subj.bg};">
                     ${subj.icon}
                   </div>
-                  <div>
+                  <div class="w-full">
                     <div class="text-sm font-extrabold leading-tight" style="color:${subj.text};">${escapeHtml(subj.name)}</div>
-                    <div class="text-[11px] font-bold text-slate-600 mt-1">${qCount} Soal Tersedia</div>
+                    <div class="text-[11px] font-bold text-slate-600 mt-0.5">${qCount} Soal</div>
                   </div>
+                  <span class="w-full py-1.5 rounded-xl text-[11px] font-black text-white border-b-2 border-slate-900" style="background-color:${subj.bg};">
+                    ▶️ MAIN
+                  </span>
                 </button>
               `;
             }).join('')}
@@ -1667,69 +1845,85 @@
 
       return `
         <div class="space-y-5 animate-pop">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 class="text-xl sm:text-2xl font-bold text-slate-900">🏆 Rank Arena Kelas 4</h2>
-              <p class="text-xs font-semibold text-slate-600">Diurutkan berdasarkan <b>Nilai Tertinggi</b> lalu <b>Waktu Tercepat</b>!</p>
+          <!-- Header & Filter -->
+          <div class="card-kawaii p-4 sm:p-5 bg-amber-100 border-amber-400 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-amber-400 border-2 border-slate-900 border-b-4 flex items-center justify-center text-2xl shrink-0">
+                🏆
+              </div>
+              <div>
+                <h2 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Podium Juara Kelas 4</h2>
+                <p class="text-xs font-bold text-amber-900">Urutan: <b>Nilai Tertinggi</b> lalu <b>Waktu Tercepat</b>!</p>
+              </div>
             </div>
-            <select onchange="setArenaFilter(this.value)" class="px-3.5 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-xs font-extrabold text-slate-800 outline-none">
+            <select onchange="setArenaFilter(this.value)" class="px-3.5 py-2.5 rounded-2xl border-2 border-amber-500 bg-white text-xs font-extrabold text-slate-900 outline-none">
               <option value="all" ${filter === 'all' ? 'selected' : ''}>🌟 Semua Misi & Latihan</option>
               ${missions.map(m => `<option value="${m.id}" ${filter === m.id ? 'selected' : ''}>🎯 ${escapeHtml(m.title)}</option>`).join('')}
             </select>
           </div>
 
-          <div class="grid grid-cols-3 gap-2 sm:gap-4 items-end pt-2">
+          <!-- 3D GAME PODIUM (2 - 1 - 3) -->
+          <div class="grid grid-cols-3 gap-2 sm:gap-4 items-end pt-4 px-1">
             ${[1, 0, 2].map(idx => {
               const item = top3[idx];
               if (!item) return '<div></div>';
               const rankNum = idx + 1;
               const isFirst = rankNum === 1;
-              const medal = rankNum === 1 ? '🥇' : rankNum === 2 ? '🥈' : '🥉';
-              const cardBg = rankNum === 1 ? 'bg-amber-100 border-amber-400' : rankNum === 2 ? 'bg-slate-100 border-slate-300' : 'bg-orange-100 border-orange-300';
+              const medal = rankNum === 1 ? '👑' : rankNum === 2 ? '🥈' : '🥉';
+              const blockBg = rankNum === 1 ? 'bg-amber-400' : rankNum === 2 ? 'bg-slate-200' : 'bg-orange-300';
+              const blockH = rankNum === 1 ? 'h-24 sm:h-28' : rankNum === 2 ? 'h-16 sm:h-20' : 'h-14 sm:h-16';
               return `
-                <div class="card-game p-3 sm:p-4 text-center flex flex-col items-center gap-2 ${cardBg} ${isFirst ? 'sm:py-6 shadow-md' : ''}">
-                  <div class="text-2xl sm:text-3xl">${medal}</div>
-                  ${renderStudentAvatarHtml(item.student, isFirst ? 'w-14 h-14 sm:w-16 sm:h-16' : 'w-11 h-11 sm:w-14 sm:h-14')}
-                  <div class="w-full min-w-0">
-                    <div class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${escapeHtml(item.student.name)}</div>
-                    <div class="text-[11px] font-bold text-slate-700 mt-0.5">
-                      ${item.attempts > 0 ? `Nilai ${item.bestScore} • ${item.fastestSec}d` : 'Belum main'}
-                    </div>
+                <div class="flex flex-col items-center">
+                  <div class="text-2xl sm:text-3xl mb-1 ${isFirst ? 'anim-char-bounce' : ''}">${medal}</div>
+                  <div class="rounded-2xl p-0.5 border-2 border-slate-900 bg-white shadow-sm mb-1.5">
+                    ${renderStudentAvatarHtml(item.student, isFirst ? 'w-14 h-14 sm:w-18 sm:h-18' : 'w-11 h-11 sm:w-14 sm:h-14')}
+                  </div>
+                  <div class="text-xs sm:text-sm font-extrabold text-slate-900 truncate max-w-full px-1">${escapeHtml(item.student.name)}</div>
+                  <div class="text-[10px] sm:text-[11px] font-black text-slate-700 mb-2">
+                    ${item.attempts > 0 ? `${item.bestScore} • ${item.fastestSec}d` : 'Belum main'}
+                  </div>
+                  <div class="podium-block w-full ${blockBg} ${blockH} flex items-center justify-center">
+                    <span class="font-game text-2xl sm:text-4xl font-bold text-slate-900">${rankNum}</span>
                   </div>
                 </div>
               `;
             }).join('')}
           </div>
 
-          <div class="card-game overflow-hidden">
+          <!-- FULL LEADERBOARD LIST -->
+          <div class="card-kawaii overflow-hidden">
+            <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
+              <span class="text-xs sm:text-sm font-bold font-game">Daftar Peringkat Lengkap</span>
+              <span class="text-[11px] font-extrabold text-amber-300">${leaderboard.length} Pemain</span>
+            </div>
             <div class="divide-y-2 divide-slate-100">
               ${leaderboard.map((row, i) => {
                 const isMe = highlightStudentId && row.student.id === highlightStudentId;
                 const tier = getLevelTierFrame(row.student.xp || 0);
                 return `
-                  <div class="p-3.5 sm:px-5 flex items-center justify-between gap-3 ${isMe ? 'bg-blue-50' : 'bg-white'}">
+                  <div class="p-3 sm:px-5 flex items-center justify-between gap-3 ${isMe ? 'bg-sky-50' : 'bg-white'}">
                     <div class="flex items-center gap-3 min-w-0">
-                      <div class="w-7 h-7 rounded-lg flex items-center justify-center font-extrabold text-xs shrink-0 ${i < 3 ? 'bg-amber-400 text-slate-950' : 'bg-slate-200 text-slate-700'}">
-                        #${i + 1}
+                      <div class="w-8 h-8 rounded-xl border-2 border-slate-900 flex items-center justify-center font-black text-xs shrink-0 ${i < 3 ? 'bg-amber-400 text-slate-950' : 'bg-slate-100 text-slate-700'}">
+                        ${i + 1}
                       </div>
-                      ${renderStudentAvatarHtml(row.student, 'w-11 h-11')}
+                      ${renderStudentAvatarHtml(row.student, 'w-10 h-10')}
                       <div class="min-w-0">
-                        <div class="text-sm font-extrabold text-slate-900 truncate">
-                          ${escapeHtml(row.student.name)} ${isMe ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-700 text-white ml-1">KAMU</span>' : ''}
+                        <div class="text-xs sm:text-sm font-extrabold text-slate-900 truncate flex items-center gap-1.5">
+                          <span>${escapeHtml(row.student.name)}</span>
+                          ${isMe ? '<span class="px-1.5 py-0.5 rounded-full bg-blue-600 text-white text-[9px] font-black">KAMU</span>' : ''}
                         </div>
-                        <div class="text-[11px] font-bold text-slate-500 truncate">
-                          ${tier.label} • ${row.student.xp || 0} XP
+                        <div class="text-[11px] font-bold text-slate-500">
+                          ${escapeHtml(tier.title)} • ${row.student.xp || 0} XP
                         </div>
                       </div>
                     </div>
-
                     <div class="text-right shrink-0">
-                      ${row.attempts > 0 ? `
-                        <div class="text-sm sm:text-base font-extrabold text-blue-800">Nilai ${row.bestScore}</div>
-                        <div class="text-[11px] font-bold text-emerald-700">⚡ ${row.fastestSec} detik</div>
-                      ` : `
-                        <span class="text-xs font-bold text-slate-400">Belum ada skor</span>
-                      `}
+                      <div class="text-sm font-black ${row.attempts > 0 ? 'text-blue-700' : 'text-slate-400'}">
+                        ${row.attempts > 0 ? row.bestScore : '-'}
+                      </div>
+                      <div class="text-[10px] font-bold text-slate-500">
+                        ${row.attempts > 0 ? `⚡ ${row.fastestSec}d` : 'Belum main'}
+                      </div>
                     </div>
                   </div>
                 `;

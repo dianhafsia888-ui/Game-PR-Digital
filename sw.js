@@ -1,4 +1,4 @@
-const CACHE_NAME = 'arena-kelas4-v11';
+const CACHE_NAME = 'arena-kelas4-v12';
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
