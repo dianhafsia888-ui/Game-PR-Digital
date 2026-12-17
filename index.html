@@ -724,6 +724,58 @@
       }
     }
 
+    function getShortMissionCode(mission) {
+      if (!mission) return 'K4-0000';
+      if (mission.shortCode) return mission.shortCode;
+      const prefix = String(mission.subjectId || 'K4').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3) || 'PR';
+      const raw = String(mission.id || Date.now());
+      let hash = 0;
+      for (let i = 0; i < raw.length; i++) {
+        hash = ((hash << 5) - hash) + raw.charCodeAt(i);
+        hash |= 0;
+      }
+      const num = String(Math.abs(hash) % 9000 + 1000);
+      mission.shortCode = `${prefix}-${num}`;
+      return mission.shortCode;
+    }
+
+    function getCleanAppUrl() {
+      try {
+        if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+          return window.location.origin + window.location.pathname;
+        }
+      } catch (e) {}
+      return '';
+    }
+
+    function copyTextToClipboard(text, successMsg = 'Teks berhasil disalin!') {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => {
+          SoundFX.click();
+          showToast(successMsg, 'success');
+        }).catch(() => fallbackCopyText(text, successMsg));
+        return;
+      }
+      fallbackCopyText(text, successMsg);
+    }
+
+    function fallbackCopyText(text, successMsg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        SoundFX.click();
+        showToast(successMsg, 'success');
+      } catch (e) {
+        showToast('Gagal menyalin teks otomatis.', 'error');
+      }
+    }
+
     function encodeMissionCode(mission) {
       const qs = mission.questionIds
         .map(id => AppState.data.questions.find(q => q.id === id))
@@ -741,9 +793,30 @@
     function importMissionFromCode(rawInput) {
       SoundFX.click();
       const trimmed = (rawInput || '').trim();
+      if (!trimmed) {
+        showToast('Masukkan kode misi terlebih dahulu (contoh: MTK-1234).', 'error');
+        return;
+      }
+      // 1) Cek kode singkat misi (misal: MTK-4821)
+      const upper = trimmed.toUpperCase();
+      const shortMatch = AppState.data.missions.find(m =>
+        getShortMissionCode(m).toUpperCase() === upper ||
+        String(m.id || '').toUpperCase() === upper
+      );
+      if (shortMatch) {
+        SoundFX.correct();
+        showToast(`Misi "${shortMatch.title}" siap dikerjakan!`, 'success');
+        if (typeof startMissionQuiz === 'function') {
+          startMissionQuiz(shortMatch.id);
+        } else {
+          renderApp();
+        }
+        return;
+      }
+      // 2) Cadangan: kode lengkap ABK4:... (lintas perangkat)
       const match = trimmed.match(/ABK4:([A-Za-z0-9+/=]+)/);
       if (!match) {
-        showToast('Kode misi tidak valid. Pastikan diawali ABK4:...', 'error');
+        showToast('Kode tidak ditemukan. Gunakan kode singkat (misal: MTK-1234) atau kode lengkap ABK4.', 'error');
         return;
       }
       try {
@@ -774,23 +847,6 @@
         renderApp();
       } catch (e) {
         showToast('Gagal membaca kode misi. Periksa kembali teks yang disalin.', 'error');
-      }
-    }
-
-    function copyTextToClipboard(text, successMsg = 'Teks berhasil disalin!') {
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.left = '-9999px';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        ta.remove();
-        SoundFX.click();
-        showToast(successMsg, 'success');
-      } catch (e) {
-        showToast('Gagal menyalin teks otomatis.', 'error');
       }
     }
 
@@ -1650,7 +1706,13 @@
                   </div>
                   <div class="flex flex-wrap gap-2">
                     <button onclick="shareMissionWhatsApp('${m.id}')" class="btn-3d flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 border-emerald-900 text-white text-xs font-extrabold cursor-pointer">
-                      📲 Salin Pesan & Kode WA (ABK4)
+                      📲 Kirim ke WA (${getShortMissionCode(m)})
+                    </button>
+                    <button onclick="copyMissionShortMessage('${m.id}')" class="btn-3d py-2.5 px-3 rounded-xl bg-sky-600 border-sky-900 text-white text-xs font-extrabold cursor-pointer" title="Salin Pesan Ringkas">
+                      📋 Salin Link
+                    </button>
+                    <button onclick="copyMissionFullCode('${m.id}')" class="btn-3d py-2.5 px-3 rounded-xl bg-slate-600 border-slate-900 text-white text-xs font-extrabold cursor-pointer" title="Salin Kode Lengkap Lintas HP">
+                      🔑 ABK4
                     </button>
                   </div>
                 </div>
@@ -1704,9 +1766,46 @@
       const mission = AppState.data.missions.find(m => m.id === missionId);
       if (!mission) return;
       const subj = getSubject(mission.subjectId);
+      const shortCode = getShortMissionCode(mission);
+      const appUrl = getCleanAppUrl();
+      const lines = [
+        `Assalamu'alaikum, ada *Misi PR Kelas 4* baru:`,
+        `Judul: *${mission.title}*`,
+        `Mapel: ${subj.name}`,
+        `Batas: ${mission.dueDate || 'Segera'}`,
+        `Kode Misi: *${shortCode}*`
+      ];
+      if (appUrl) {
+        lines.push(`Buka: ${appUrl}`);
+      }
+      const msg = lines.join('\n');
+      const waUrl = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      copyTextToClipboard(msg, `Pesan WA ringkas (Kode: ${shortCode}) disalin!`);
+      try {
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
+      } catch (e) {}
+    }
+
+    function copyMissionShortMessage(missionId) {
+      const mission = AppState.data.missions.find(m => m.id === missionId);
+      if (!mission) return;
+      const subj = getSubject(mission.subjectId);
+      const shortCode = getShortMissionCode(mission);
+      const appUrl = getCleanAppUrl();
+      const lines = [
+        `Misi PR Kelas 4: *${mission.title}*`,
+        `Mapel: ${subj.name} | Batas: ${mission.dueDate || 'Segera'}`,
+        `Kode Misi: *${shortCode}*`
+      ];
+      if (appUrl) lines.push(`Link: ${appUrl}`);
+      copyTextToClipboard(lines.join('\n'), `Pesan ringkas (${shortCode}) berhasil disalin!`);
+    }
+
+    function copyMissionFullCode(missionId) {
+      const mission = AppState.data.missions.find(m => m.id === missionId);
+      if (!mission) return;
       const code = encodeMissionCode(mission);
-      const msg = `Assalamu'alaikum / Salam Semangat Anak-anak Kelas 4!\nAda *Misi PR Baru* di Arena Belajar Kelas 4:\n📌 Judul: *${mission.title}*\n📚 Mapel: ${subj.name}\n⏰ Batas: ${mission.dueDate || 'Segera dikerjakan'}\n\nSalin kode misi berikut lalu tempel di menu *Muat Misi*:\n${code}`;
-      copyTextToClipboard(msg, 'Pesan WhatsApp & Kode Misi berhasil disalin!');
+      copyTextToClipboard(code, 'Kode lengkap lintas HP (ABK4) disalin!');
     }
 
     function renderTeacherManualInputTab() {
