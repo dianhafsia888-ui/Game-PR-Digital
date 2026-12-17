@@ -566,10 +566,12 @@
         if (cloudData && typeof cloudData === 'object' && cloudData.settings && Array.isArray(cloudData.students)) {
           AppState.data = {
             settings: Object.assign({}, AppState.data.settings, cloudData.settings),
-            students: cloudData.students,
-            questions: Array.isArray(cloudData.questions) ? cloudData.questions : AppState.data.questions,
-            missions: Array.isArray(cloudData.missions) ? cloudData.missions : AppState.data.missions,
-            results: Array.isArray(cloudData.results) ? cloudData.results : []
+            students: Array.isArray(cloudData.students) ? cloudData.students : [],
+            questions: Array.isArray(cloudData.questions) ? cloudData.questions : (AppState.data.questions || []),
+            missions: Array.isArray(cloudData.missions) ? cloudData.missions : (AppState.data.missions || []),
+            submissions: Array.isArray(cloudData.submissions)
+              ? cloudData.submissions
+              : (Array.isArray(cloudData.results) ? cloudData.results : (Array.isArray(AppState.data.submissions) ? AppState.data.submissions : []))
           };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(AppState.data));
           _cloudStatusText = 'Terhubung & tersinkronisasi';
@@ -687,7 +689,13 @@
           if (!parsed || !parsed.settings || !Array.isArray(parsed.students)) {
             throw new Error('Format tidak sesuai');
           }
-          AppState.data = parsed;
+          AppState.data = {
+            settings: Object.assign({}, AppState.data.settings, parsed.settings),
+            students: Array.isArray(parsed.students) ? parsed.students : [],
+            questions: Array.isArray(parsed.questions) ? parsed.questions : [],
+            missions: Array.isArray(parsed.missions) ? parsed.missions : [],
+            submissions: Array.isArray(parsed.submissions) ? parsed.submissions : (Array.isArray(parsed.results) ? parsed.results : [])
+          };
           AppState.save();
           showToast('Data backup .JSON berhasil dipulihkan!', 'success');
           renderApp();
@@ -2968,12 +2976,21 @@
     function renderApp() {
       const root = document.getElementById('app');
       if (!root) return;
-      if (AppState.session.role === 'teacher') {
-        root.innerHTML = renderTeacherDashboard();
-      } else if (AppState.session.role === 'student') {
-        root.innerHTML = renderStudentDashboard();
-      } else {
-        root.innerHTML = renderLoginScreen();
+      if (!Array.isArray(AppState.data.submissions)) AppState.data.submissions = [];
+      if (!Array.isArray(AppState.data.missions)) AppState.data.missions = [];
+      if (!Array.isArray(AppState.data.questions)) AppState.data.questions = [];
+      if (!Array.isArray(AppState.data.students)) AppState.data.students = [];
+      try {
+        if (AppState.session.role === 'teacher') {
+          root.innerHTML = renderTeacherDashboard();
+        } else if (AppState.session.role === 'student') {
+          root.innerHTML = renderStudentDashboard();
+        } else {
+          root.innerHTML = renderLoginScreen();
+        }
+      } catch (err) {
+        console.error('Render error:', err);
+        showToast('Terjadi kesalahan tampilan: ' + (err && err.message ? err.message : 'coba muat ulang'), 'error');
       }
     }
 
