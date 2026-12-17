@@ -1,15 +1,18 @@
-=== PANDUAN PEMASANGAN ARENA BELAJAR KELAS 4 SD ===
+=== PANDUAN PEMASANGAN ARENA BELAJAR KELAS 4 SD (ANDROID & iPHONE SAFARI) ===
 
-CARA 1: KONVERSI KE FILE .APK (UNTUK DIINSTAL DI HP ANDROID)
-1. Buka situs https://www.webintoapp.com atau https://appsgeyser.com
-2. Pilih opsi Web App / HTML Zip lalu unggah file Arena_Belajar_Kelas4.zip ini.
-3. Unduh file .apk yang dihasilkan, lalu kirim ke grup WhatsApp siswa.
+1. IPHONE / IPAD (SAFARI)
+   - Buka link Arena Belajar Kelas 4 menggunakan browser Safari.
+   - Ketuk ikon Bagikan (kotak dengan panah ke atas) di bagian bawah layar.
+   - Pilih "Tambahkan ke Layar Utama" (Add to Home Screen).
+   - Ketuk "Tambah" (Add) di pojok kanan atas.
+   - Ikon piala biru "K4" (apple-touch-icon.png) otomatis muncul di layar HP.
 
-CARA 2: JADIKAN LINK APLIKASI (PWA - GRATIS)
-1. Ekstrak file ZIP ini menjadi satu folder.
-2. Buka https://app.netlify.com/drop lalu seret (drag & drop) folder tersebut.
-3. Bagikan link yang didapat ke WA orang tua -> buka di Chrome -> Tambah ke Layar Utama.
+2. ANDROID (GOOGLE CHROME)
+   - Buka link Arena Belajar Kelas 4 di Google Chrome.
+   - Ketuk ikon titik tiga (:) di pojok kanan atas.
+   - Pilih "Tambahkan ke layar utama" atau "Instal aplikasi".
 
-AKUN LOGIN BAWAAN:
-- Guru  : guru4 / 1234
-- Siswa : gunakan NISN terdaftar (contoh: 0151234001) / password: 123
+3. CATATAN PENTING
+   - Pastikan seluruh file di dalam ZIP ini (index.html, manifest.json, sw.js,
+     apple-touch-icon.png, icon-192.png, icon-512.png, icon.svg) diunggah
+     bersamaan ke folder yang sama di repository GitHub Pages Anda.
