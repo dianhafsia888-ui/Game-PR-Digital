@@ -876,6 +876,7 @@
               ? cloudData.submissions
               : (Array.isArray(cloudData.results) ? cloudData.results : (Array.isArray(AppState.data.submissions) ? AppState.data.submissions : []))
           };
+          ensureDefaultContent(AppState.data);
           localStorage.setItem(STORAGE_KEY, JSON.stringify(AppState.data));
           _cloudStatusText = 'Terhubung & tersinkronisasi';
           if (!silent) showToast('Data akun, misi, dan nilai berhasil disinkronkan dari Cloud!', 'success');
@@ -1009,6 +1010,69 @@
       reader.readAsText(file);
     }
 
+    const DEFAULT_MISSIONS = [
+      {
+        id: 'M401',
+        title: 'Misi 1: Matematika (Bilangan & Pecahan)',
+        subjectId: 'mtk',
+        dueDate: 'Semester 1',
+        questionIds: ['q_mtk_1', 'q_mtk_2', 'q_mtk_3', 'q_mtk_4', 'q_mtk_5'],
+        createdAt: Date.now() - 86400000 * 4
+      },
+      {
+        id: 'M402',
+        title: 'Misi 2: Bahasa Indonesia (Kalimat & Teks)',
+        subjectId: 'bindo',
+        dueDate: 'Semester 1',
+        questionIds: ['q_bi_1', 'q_bi_2', 'q_bi_3', 'q_bi_4', 'q_bi_5'],
+        createdAt: Date.now() - 86400000 * 3
+      },
+      {
+        id: 'M403',
+        title: 'Misi 3: Pend. Pancasila (Nilai & Aturan)',
+        subjectId: 'pancasila',
+        dueDate: 'Semester 1',
+        questionIds: ['q_pp_1', 'q_pp_2', 'q_pp_3', 'q_pp_4', 'q_pp_5'],
+        createdAt: Date.now() - 86400000 * 2
+      },
+      {
+        id: 'M404',
+        title: 'Misi 4: IPAS (Tumbuhan & Wujud Zat)',
+        subjectId: 'ipas',
+        dueDate: 'Semester 1',
+        questionIds: ['q_ipas_1', 'q_ipas_2', 'q_ipas_3', 'q_ipas_4', 'q_ipas_5'],
+        createdAt: Date.now() - 86400000
+      }
+    ];
+
+    function ensureDefaultContent(dataObj) {
+      if (!dataObj) return dataObj;
+      if (!Array.isArray(dataObj.questions)) dataObj.questions = [];
+      const qIds = new Set(dataObj.questions.map(q => q && q.id));
+      DEFAULT_QUESTIONS.forEach(dq => {
+        if (!qIds.has(dq.id)) {
+          dataObj.questions.push({ ...dq });
+          qIds.add(dq.id);
+        }
+      });
+
+      if (!Array.isArray(dataObj.missions)) dataObj.missions = [];
+      const mIds = new Set(dataObj.missions.map(m => m && m.id));
+      DEFAULT_MISSIONS.forEach(dm => {
+        if (!mIds.has(dm.id)) {
+          dataObj.missions.push({ ...dm, questionIds: [...dm.questionIds] });
+          mIds.add(dm.id);
+        } else {
+          // Pastikan Misi bawaan yang sudah ada memiliki 5 soal lengkap
+          const existing = dataObj.missions.find(m => m && m.id === dm.id);
+          if (existing && (!Array.isArray(existing.questionIds) || existing.questionIds.length < dm.questionIds.length)) {
+            existing.questionIds = [...dm.questionIds];
+          }
+        }
+      });
+      return dataObj;
+    }
+
     const AppState = {
       session: {
         role: null,
@@ -1039,40 +1103,7 @@
           { id: 'S406', nisn: '0151234006', username: '0151234006', password: '123', name: 'Kirana Dewi', badge: 'seniman', photoUrl: '', xp: 310, stars: 10 }
         ],
         questions: [...DEFAULT_QUESTIONS],
-        missions: [
-          {
-            id: 'M401',
-            title: 'Misi 1: Matematika (Bilangan & Pecahan)',
-            subjectId: 'mtk',
-            dueDate: 'Semester 1',
-            questionIds: ['q_mtk_1', 'q_mtk_2', 'q_mtk_3', 'q_mtk_4', 'q_mtk_5'],
-            createdAt: Date.now() - 86400000 * 4
-          },
-          {
-            id: 'M402',
-            title: 'Misi 2: Bahasa Indonesia (Kalimat & Teks)',
-            subjectId: 'bindo',
-            dueDate: 'Semester 1',
-            questionIds: ['q_bi_1', 'q_bi_2', 'q_bi_3', 'q_bi_4', 'q_bi_5'],
-            createdAt: Date.now() - 86400000 * 3
-          },
-          {
-            id: 'M403',
-            title: 'Misi 3: Pend. Pancasila (Nilai & Aturan)',
-            subjectId: 'pancasila',
-            dueDate: 'Semester 1',
-            questionIds: ['q_pp_1', 'q_pp_2', 'q_pp_3', 'q_pp_4', 'q_pp_5'],
-            createdAt: Date.now() - 86400000 * 2
-          },
-          {
-            id: 'M404',
-            title: 'Misi 4: IPAS (Tumbuhan & Wujud Zat)',
-            subjectId: 'ipas',
-            dueDate: 'Semester 1',
-            questionIds: ['q_ipas_1', 'q_ipas_2', 'q_ipas_3', 'q_ipas_4', 'q_ipas_5'],
-            createdAt: Date.now() - 86400000
-          }
-        ],
+        missions: DEFAULT_MISSIONS.map(m => ({ ...m, questionIds: [...m.questionIds] })),
         submissions: [
           { id: 'SUB1', studentId: 'S402', mode: 'mission', missionId: 'M401', subjectId: 'mtk', score: 100, correctCount: 4, totalCount: 4, durationSec: 28, answers: [0, 1, 1, 2], timestamp: Date.now() - 36000000 },
           { id: 'SUB2', studentId: 'S401', mode: 'mission', missionId: 'M401', subjectId: 'mtk', score: 100, correctCount: 4, totalCount: 4, durationSec: 32, answers: [0, 1, 1, 2], timestamp: Date.now() - 32000000 },
@@ -1102,7 +1133,10 @@
               });
             }
           }
-        } catch (e) {}
+          ensureDefaultContent(this.data);
+        } catch (e) {
+          ensureDefaultContent(this.data);
+        }
       },
       save() {
         try {
@@ -1605,8 +1639,8 @@
                 <span>Misi</span>
               </button>
               <button onclick="setStudentTab('practice')" class="btn-3d py-2 rounded-2xl flex flex-col items-center text-[11px] font-extrabold cursor-pointer ${tab === 'practice' ? 'bg-emerald-400 border-emerald-700 text-slate-950' : 'bg-slate-100 border-slate-300 text-slate-600'}">
-                <span class="text-lg leading-none mb-0.5">🗺️</span>
-                <span>Mapel</span>
+                <span class="text-lg leading-none mb-0.5">⚔️</span>
+                <span>Latihan</span>
               </button>
               <button onclick="setStudentTab('arena')" class="btn-3d py-2 rounded-2xl flex flex-col items-center text-[11px] font-extrabold cursor-pointer ${tab === 'arena' ? 'bg-sky-400 border-sky-700 text-slate-950' : 'bg-slate-100 border-slate-300 text-slate-600'}">
                 <span class="text-lg leading-none mb-0.5">🏆</span>
