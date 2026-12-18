@@ -1548,6 +1548,12 @@
       `;
     }
 
+    function setStudentTab(tab) {
+      SoundFX.click();
+      AppState.session.studentTab = tab;
+      renderApp();
+    }
+
     function scrollGameMap(containerId, deltaPx) {
       SoundFX.click();
       const el = document.getElementById(containerId);
