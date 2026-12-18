@@ -1,18 +1,10 @@
 === PANDUAN PEMASANGAN ARENA BELAJAR KELAS 4 SD (ANDROID & iPHONE SAFARI) ===
 
 1. IPHONE / IPAD (SAFARI)
-   - Buka link Arena Belajar Kelas 4 menggunakan browser Safari.
-   - Ketuk ikon Bagikan (kotak dengan panah ke atas) di bagian bawah layar.
+   - Buka link Arena Belajar Kelas 4 di Safari.
+   - Ketuk ikon Bagikan (kotak panah ke atas) di bawah layar.
    - Pilih "Tambahkan ke Layar Utama" (Add to Home Screen).
-   - Ketuk "Tambah" (Add) di pojok kanan atas.
-   - Ikon piala biru "K4" (apple-touch-icon.png) otomatis muncul di layar HP.
+   - Ketuk "Tambah" (Add). Ikon piala biru K4 otomatis muncul di layar HP.
 
 2. ANDROID (GOOGLE CHROME)
-   - Buka link Arena Belajar Kelas 4 di Google Chrome.
-   - Ketuk ikon titik tiga (:) di pojok kanan atas.
-   - Pilih "Tambahkan ke layar utama" atau "Instal aplikasi".
-
-3. CATATAN PENTING
-   - Pastikan seluruh file di dalam ZIP ini (index.html, manifest.json, sw.js,
-     apple-touch-icon.png, icon-192.png, icon-512.png, icon.svg) diunggah
-     bersamaan ke folder yang sama di repository GitHub Pages Anda.
+   - Buka link di Chrome -> titik tiga (:) -> Tambahkan ke layar utama / Instal aplikasi.
