@@ -285,45 +285,113 @@
       background-size: 100% 100%, 100% 100%, 26px 26px;
     }
 
-    /* Horizontal Game Map Container */
+    /* Horizontal Game Map Container & Console Frame */
+    .console-shell {
+      background-color: #1E293B;
+      border: 4px solid #0F172A;
+      border-bottom-width: 10px;
+      border-radius: 2rem;
+      box-shadow: 0 14px 26px -10px rgba(15, 23, 42, 0.45);
+      overflow: hidden;
+    }
+    .console-topbar {
+      background-color: #0F172A;
+      border-bottom: 3px solid #334155;
+    }
+    .console-screen {
+      border: 4px solid #0F172A;
+      border-radius: 1.25rem;
+      overflow: hidden;
+      background-color: #FFFFFF;
+    }
+    .console-deck {
+      background-color: #1E293B;
+      border-top: 3px solid #334155;
+    }
+    .console-led {
+      width: 10px;
+      height: 10px;
+      border-radius: 9999px;
+      border: 2px solid #0F172A;
+    }
+    .console-dpad-btn {
+      background-color: #334155;
+      color: #F8FAFC;
+      border: 2px solid #0F172A;
+      border-bottom-width: 4px;
+      transition: transform 0.1s ease, border-bottom-width 0.1s ease;
+    }
+    .console-dpad-btn:active {
+      transform: translateY(2px);
+      border-bottom-width: 2px;
+    }
+    .console-action-btn {
+      border: 2px solid #0F172A;
+      border-bottom-width: 4px;
+      transition: transform 0.1s ease, border-bottom-width 0.1s ease;
+    }
+    .console-action-btn:active {
+      transform: translateY(2px);
+      border-bottom-width: 2px;
+    }
     .hmap-scroll {
       overflow-x: auto;
       overflow-y: hidden;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: thin;
-      scrollbar-color: #94A3B8 rgba(255,255,255,0.5);
+      scrollbar-color: #475569 rgba(255,255,255,0.6);
     }
     .hmap-scroll::-webkit-scrollbar {
-      height: 10px;
+      height: 12px;
     }
     .hmap-scroll::-webkit-scrollbar-track {
-      background: rgba(255,255,255,0.6);
+      background: #E2E8F0;
       border-radius: 9999px;
     }
     .hmap-scroll::-webkit-scrollbar-thumb {
-      background: #64748B;
+      background: #334155;
       border-radius: 9999px;
-      border: 2px solid rgba(255,255,255,0.8);
+      border: 2px solid #E2E8F0;
     }
     .quest-hmap-canvas {
       background-color: #DCFCE7;
       background-image:
-        radial-gradient(circle at 12% 20%, rgba(255,255,255,0.5) 0 28px, transparent 29px),
-        radial-gradient(circle at 48% 12%, rgba(255,255,255,0.45) 0 22px, transparent 23px),
-        radial-gradient(circle at 84% 18%, rgba(255,255,255,0.5) 0 30px, transparent 31px),
-        radial-gradient(#86EFAC 2px, transparent 2px);
-      background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px;
+        radial-gradient(circle at 12% 18%, rgba(255,255,255,0.5) 0 34px, transparent 35px),
+        radial-gradient(circle at 46% 12%, rgba(255,255,255,0.45) 0 28px, transparent 29px),
+        radial-gradient(circle at 82% 16%, rgba(255,255,255,0.5) 0 36px, transparent 37px),
+        radial-gradient(#86EFAC 2.4px, transparent 2.4px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 30px 30px;
     }
     .world-hmap-canvas {
       background-color: #BAE6FD;
       background-image:
-        radial-gradient(circle at 16% 18%, rgba(255,255,255,0.5) 0 24px, transparent 25px),
-        radial-gradient(circle at 52% 14%, rgba(255,255,255,0.45) 0 28px, transparent 29px),
-        radial-gradient(circle at 88% 22%, rgba(255,255,255,0.5) 0 22px, transparent 23px),
-        radial-gradient(#7DD3FC 2px, transparent 2px);
-      background-size: 100% 100%, 100% 100%, 100% 100%, 26px 26px;
+        radial-gradient(circle at 14% 16%, rgba(255,255,255,0.5) 0 30px, transparent 31px),
+        radial-gradient(circle at 48% 12%, rgba(255,255,255,0.45) 0 34px, transparent 35px),
+        radial-gradient(circle at 84% 20%, rgba(255,255,255,0.5) 0 28px, transparent 29px),
+        radial-gradient(#7DD3FC 2.4px, transparent 2.4px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px;
     }
-  </style>
+    .map-island-pad {
+      border-radius: 9999px;
+      border: 3px solid #0F172A;
+      opacity: 0.92;
+      box-shadow: 0 6px 0 rgba(15, 23, 42, 0.14);
+    }
+    .map-coin-trail {
+      animation: mapFloat 2.8s ease-in-out infinite;
+    }
+    .map-zone-tag {
+      background-color: #0F172A;
+      color: #FDE68A;
+      border: 2px solid #F59E0B;
+      border-radius: 9999px;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      padding: 2px 10px;
+      white-space: nowrap;
+    }
+    </style>
 <style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.inset-x-0{left:0px;right:0px}.right-4{right:1rem}.top-4{top:1rem}.right-3{right:0.75rem}.top-1\/2{top:50%}.bottom-0{bottom:0px}.top-0{top:0px}.z-40{z-index:40}.z-50{z-index:50}.z-30{z-index:30}.mx-auto{margin-left:auto;margin-right:auto}.mb-1\.5{margin-bottom:0.375rem}.mb-1{margin-bottom:0.25rem}.mt-1{margin-top:0.25rem}.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-8{height:2rem}.h-full{height:100%}.h-10{height:2.5rem}.h-fit{height:-moz-fit-content;height:fit-content}.max-h-\[90vh\]{max-height:90vh}.min-h-screen{min-height:100vh}.w-\[92vw\]{width:92vw}.w-full{width:100%}.w-8{width:2rem}.w-10{width:2.5rem}.min-w-0{min-width:0px}.max-w-lg{max-width:32rem}.max-w-sm{max-width:24rem}.max-w-md{max-width:28rem}.max-w-6xl{max-width:72rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-y-1\/2{--tw-translate-y:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}.list-decimal{list-style-type:decimal}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-5{grid-template-columns:repeat(5, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-2{gap:0.5rem}.gap-1{gap:0.25rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-5{gap:1.25rem}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rounded-3xl{border-radius:1.5rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-xl{border-radius:0.75rem}.border-2{border-width:2px}.border{border-width:1px}.border-b-4{border-bottom-width:4px}.border-b-2{border-bottom-width:2px}.border-t-2{border-top-width:2px}.border-t{border-top-width:1px}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.border-amber-300{--tw-border-opacity:1;border-color:rgb(252 211 77 / var(--tw-border-opacity, 1))}.border-amber-600{--tw-border-opacity:1;border-color:rgb(217 119 6 / var(--tw-border-opacity, 1))}.border-blue-200{--tw-border-opacity:1;border-color:rgb(191 219 254 / var(--tw-border-opacity, 1))}.border-blue-950{--tw-border-opacity:1;border-color:rgb(23 37 84 / var(--tw-border-opacity, 1))}.border-emerald-900{--tw-border-opacity:1;border-color:rgb(6 78 59 / var(--tw-border-opacity, 1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-emerald-950{--tw-border-opacity:1;border-color:rgb(2 44 34 / var(--tw-border-opacity, 1))}.border-rose-900{--tw-border-opacity:1;border-color:rgb(136 19 55 / var(--tw-border-opacity, 1))}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85 / var(--tw-border-opacity, 1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-emerald-300{--tw-border-opacity:1;border-color:rgb(110 231 183 / var(--tw-border-opacity, 1))}.bg-slate-900\/60{background-color:rgb(15 23 42 / 0.6)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.bg-blue-700{--tw-bg-opacity:1;background-color:rgb(29 78 216 / var(--tw-bg-opacity, 1))}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-emerald-700{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.bg-rose-100{--tw-bg-opacity:1;background-color:rgb(255 228 230 / var(--tw-bg-opacity, 1))}.bg-rose-600{--tw-bg-opacity:1;background-color:rgb(225 29 72 / var(--tw-bg-opacity, 1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-0\.5{padding:0.125rem}.p-2{padding:0.5rem}.p-1\.5{padding:0.375rem}.p-3\.5{padding:0.875rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-5{padding-top:1.25rem;padding-bottom:1.25rem}.pb-3{padding-bottom:0.75rem}.pr-12{padding-right:3rem}.pt-3{padding-top:0.75rem}.pb-20{padding-bottom:5rem}.pl-4{padding-left:1rem}.pt-1{padding-top:0.25rem}.text-left{text-align:left}.text-center{text-align:center}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xs{font-size:0.75rem;line-height:1rem}.text-base{font-size:1rem;line-height:1.5rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-relaxed{line-height:1.625}.tracking-tight{letter-spacing:-0.025em}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14 / var(--tw-text-opacity, 1))}.text-amber-950{--tw-text-opacity:1;color:rgb(69 26 3 / var(--tw-text-opacity, 1))}.text-blue-700{--tw-text-opacity:1;color:rgb(29 78 216 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.text-slate-950{--tw-text-opacity:1;color:rgb(2 6 23 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-rose-800{--tw-text-opacity:1;color:rgb(159 18 57 / var(--tw-text-opacity, 1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-emerald-900{--tw-text-opacity:1;color:rgb(6 78 59 / var(--tw-text-opacity, 1))}.text-emerald-950{--tw-text-opacity:1;color:rgb(2 44 34 / var(--tw-text-opacity, 1))}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.outline-none{outline:2px solid transparent;outline-offset:2px}.hover\:bg-amber-100:hover{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-100:hover{--tw-bg-opacity:1;background-color:rgb(219 234 254 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.hover\:text-slate-800:hover{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.focus\:border-blue-600:focus{--tw-border-opacity:1;border-color:rgb(37 99 235 / var(--tw-border-opacity, 1))}@media (min-width: 640px){.sm\:block{display:block}.sm\:hidden{display:none}.sm\:p-6{padding:1.5rem}.sm\:p-7{padding:1.75rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:pb-8{padding-bottom:2rem}.sm\:text-4xl{font-size:2.25rem;line-height:2.5rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}}@media (min-width: 1024px){.lg\:col-span-5{grid-column:span 5 / span 5}.lg\:col-span-7{grid-column:span 7 / span 7}.lg\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}}</style><link rel="manifest" href="blob:https://64vacrwd58ge9nczihefs2jc09wzuz09dliobaw8pmvi2i1jax-h1045175073.scf.usercontent.goog/479158fc-64a4-4cfc-91a0-267e24d741b1"></head>
 <body class="min-h-screen flex flex-col">
 
@@ -1625,7 +1693,7 @@
           </header>
 
           <!-- MAIN GAME LOBBY AREA -->
-          <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
+          <main class="flex-1 w-full mx-auto px-3 sm:px-5 py-4 sm:py-5 ${tab === 'missions' || tab === 'practice' ? 'max-w-[1380px]' : 'max-w-5xl'}">
             ${tab === 'missions' ? renderStudentMissionsTab(student) : ''}
             ${tab === 'practice' ? renderStudentPracticeTab() : ''}
             ${tab === 'arena' ? renderRankArenaTab(student.id) : ''}
@@ -1677,147 +1745,213 @@
       const firstUndoneIdx = missions.findIndex(m => !doneIds.has(m.id));
       const tier = getLevelTierFrame(student.xp || 0);
 
-      // Koordinat horizontal tiap node misi
-      const nodeGap = 215;
-      const startX = 115;
+      // Koordinat horizontal lebih luas & tinggi agar terasa seperti konsol game sungguhan
+      const nodeGap = 255;
+      const startX = 145;
+      const mapH = 470;
+      const yPattern = [175, 295, 165, 285];
       const points = missions.map((m, i) => ({
         x: startX + i * nodeGap,
-        y: i % 2 === 0 ? 115 : 210
+        y: yPattern[i % yPattern.length]
       }));
-      const finishX = startX + missions.length * nodeGap;
-      const finishY = 160;
-      const canvasW = Math.max(760, finishX + 140);
+      const finishX = startX + missions.length * nodeGap + 30;
+      const finishY = 225;
+      const canvasW = Math.max(1080, finishX + 165);
 
       return `
         <div class="space-y-4 animate-pop">
           <!-- HERO QUEST PROGRESS BANNER -->
-          <div class="card-kawaii p-4 sm:p-5 bg-white border-emerald-400 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="card-kawaii p-4 sm:p-5 bg-white border-emerald-500 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-center gap-3.5">
               <div class="w-14 h-14 rounded-2xl bg-emerald-500 border-2 border-slate-900 border-b-4 flex items-center justify-center text-3xl shrink-0 anim-char-bounce">
-                🏰
+                🎮
               </div>
               <div>
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black uppercase tracking-wider">Peta Misi Guru (Rank & Level)</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black uppercase tracking-wider">Peta Misi Guru • Rank & Level</span>
                   <span class="rank-tier-pill px-2 py-0.5 text-[10px]" style="background-color:${tier.badgeBg}; color:${tier.badgeText}; border-color:${tier.borderColor};">
                     ${tier.icon} ${escapeHtml(tier.label)}
                   </span>
                 </div>
-                <h2 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight mt-0.5">Geser Peta ke Samping & Taklukkan Stage!</h2>
+                <h2 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight mt-0.5">Peta Petualangan Utama Kelas 4</h2>
                 <p class="text-xs font-bold text-slate-600">${doneCount}/${missions.length} Stage Tuntas • Hanya misi guru yang menambah XP, Level & Rank!</p>
               </div>
             </div>
-            <div class="w-full sm:w-48 space-y-1">
+            <div class="w-full sm:w-52 space-y-1">
               <div class="h-4 bg-slate-100 rounded-full border-2 border-slate-900 overflow-hidden p-0.5">
                 <div class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width:${pct}%"></div>
               </div>
               <div class="flex justify-between text-[10px] font-black text-slate-700">
-                <span>Start</span>
-                <span>${pct}% • Juara 🏆</span>
+                <span>STAGE 01</span>
+                <span>${pct}% • JUARA 🏆</span>
               </div>
             </div>
           </div>
 
           ${missions.length === 0 ? `
-            <div class="card-kawaii p-8 text-center space-y-2 quest-hmap-canvas border-emerald-400">
-              <div class="text-5xl">🧭</div>
-              <div class="text-base font-bold text-slate-900">Belum ada misi PR di peta</div>
+            <div class="card-kawaii p-10 text-center space-y-2 quest-hmap-canvas border-emerald-500">
+              <div class="text-6xl">🧭</div>
+              <div class="text-lg font-bold text-slate-900">Belum ada misi PR di peta</div>
               <p class="text-xs font-bold text-slate-700">Sambil menunggu misi dari guru, jelajahi <b>Zona Latihan</b> untuk mengasah kemampuan!</p>
             </div>
           ` : `
-            <!-- KONTROL GESER PETA -->
-            <div class="flex items-center justify-between px-1">
-              <span class="text-xs font-extrabold text-emerald-950">👈 Geser kanan/kiri untuk melihat semua Stage</span>
-              <div class="flex gap-1.5">
-                <button type="button" onclick="scrollGameMap('quest-hmap-scroll', -260)" class="btn-3d px-3 py-1 rounded-xl bg-white border-emerald-500 text-emerald-950 text-xs font-black cursor-pointer">◀️</button>
-                <button type="button" onclick="scrollGameMap('quest-hmap-scroll', 260)" class="btn-3d px-3 py-1 rounded-xl bg-white border-emerald-500 text-emerald-950 text-xs font-black cursor-pointer">▶️</button>
+            <!-- CONSOLE GAME FRAME -->
+            <div class="console-shell">
+              <!-- Top Console Status Bar -->
+              <div class="console-topbar px-4 py-2.5 flex items-center justify-between gap-2 text-white">
+                <div class="flex items-center gap-2">
+                  <span class="console-led bg-emerald-400"></span>
+                  <span class="console-led bg-amber-400"></span>
+                  <span class="font-game text-xs sm:text-sm tracking-wide text-amber-300 ml-1">ARENA QUEST • WORLD 1</span>
+                </div>
+                <div class="flex items-center gap-2 text-[10px] sm:text-xs font-black">
+                  <span class="px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-emerald-300">✅ ${doneCount}/${missions.length}</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-amber-300">⭐ ${student.stars || 0}</span>
+                  <span class="hidden sm:inline-block px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-sky-300">Lv${tier.level}</span>
+                </div>
               </div>
-            </div>
 
-            <!-- HORIZONTAL SCROLLING QUEST MAP -->
-            <div class="card-kawaii border-emerald-500 overflow-hidden shadow-lg">
-              <div id="quest-hmap-scroll" class="hmap-scroll">
-                <div class="quest-hmap-canvas relative" style="width:${canvasW}px; height:360px;">
-                  <!-- Ornamen Alam & Game -->
-                  <div class="map-cloud absolute top-4 left-12 text-3xl opacity-80">☁️</div>
-                  <div class="map-cloud absolute top-6 left-72 text-2xl opacity-75" style="animation-delay:1s">☁️</div>
-                  <div class="map-cloud absolute top-3 right-28 text-3xl opacity-80" style="animation-delay:2s">☁️</div>
-                  <div class="absolute top-12 left-48 text-2xl opacity-75">🌲</div>
-                  <div class="absolute bottom-8 left-20 text-3xl opacity-80">🌳</div>
-                  <div class="absolute top-14 left-96 text-3xl opacity-70">⛰️</div>
-                  <div class="absolute bottom-6 left-[420px] text-2xl opacity-85">🌼</div>
-                  <div class="absolute top-10 right-64 text-3xl opacity-75">🌲</div>
-                  <div class="absolute bottom-8 right-44 text-3xl opacity-85">🏕️</div>
-                  <div class="absolute bottom-4 left-6 text-xl opacity-80">🚩</div>
+              <!-- Inner Map Screen -->
+              <div class="p-2 sm:p-3 bg-slate-800">
+                <div class="console-screen">
+                  <div id="quest-hmap-scroll" class="hmap-scroll">
+                    <div class="quest-hmap-canvas relative" style="width:${canvasW}px; height:${mapH}px;">
+                      <!-- Dekorasi Langit, Bukit & Ornamen Game -->
+                      <div class="map-cloud absolute top-5 left-16 text-4xl opacity-85">☁️</div>
+                      <div class="map-cloud absolute top-8 left-[360px] text-3xl opacity-80" style="animation-delay:0.9s">☁️</div>
+                      <div class="map-cloud absolute top-5 left-[660px] text-4xl opacity-85" style="animation-delay:1.8s">☁️</div>
+                      <div class="map-cloud absolute top-9 right-28 text-3xl opacity-80" style="animation-delay:2.5s">☁️</div>
+                      <div class="map-cloud absolute top-14 left-[500px] text-3xl opacity-90" style="animation-delay:1.2s">🎈</div>
 
-                  <!-- SVG Jalur Penghubung Horizontal -->
-                  <svg width="${canvasW}" height="360" class="absolute inset-0 pointer-events-none" aria-hidden="true">
-                    ${points.map((pt, i) => {
-                      if (i === 0) return '';
-                      const prev = points[i - 1];
-                      const midX = (prev.x + pt.x) / 2;
-                      const isDone = doneIds.has(missions[i - 1].id);
-                      return `<path d="M ${prev.x} ${prev.y} C ${midX} ${prev.y}, ${midX} ${pt.y}, ${pt.x} ${pt.y}" class="${isDone ? 'map-connector-done' : 'map-connector'}" />`;
-                    }).join('')}
-                    ${points.length > 0 ? (() => {
-                      const last = points[points.length - 1];
-                      const midX = (last.x + finishX) / 2;
-                      return `<path d="M ${last.x} ${last.y} C ${midX} ${last.y}, ${midX} ${finishY}, ${finishX} ${finishY}" class="${pct === 100 ? 'map-connector-done' : 'map-connector'}" />`;
-                    })() : ''}
-                  </svg>
+                      <!-- Ornamen Alam & Landmarks -->
+                      <div class="absolute top-20 left-12 text-3xl opacity-85">🚩</div>
+                      <div class="absolute top-14 left-52 text-4xl opacity-75">⛰️</div>
+                      <div class="absolute bottom-8 left-16 text-4xl opacity-85">🌲</div>
+                      <div class="absolute bottom-14 left-40 text-3xl opacity-85">🌳</div>
+                      <div class="absolute bottom-7 left-72 text-2xl opacity-90">🌼</div>
+                      <div class="absolute top-16 left-[420px] text-3xl opacity-85">🌲</div>
+                      <div class="absolute bottom-9 left-[470px] text-3xl opacity-90">🏕️</div>
+                      <div class="absolute top-20 left-[610px] text-4xl opacity-75">🏔️</div>
+                      <div class="absolute bottom-8 left-[690px] text-3xl opacity-90">🪙</div>
+                      <div class="absolute bottom-10 left-[745px] text-3xl opacity-90">🍄</div>
+                      <div class="absolute top-14 left-[830px] text-3xl opacity-85">🌲</div>
+                      <div class="absolute bottom-8 right-52 text-3xl opacity-90">💎</div>
+                      <div class="absolute top-20 right-36 text-4xl opacity-80">⛰️</div>
+                      <div class="absolute bottom-10 right-20 text-3xl opacity-90">🎁</div>
+                      <div class="absolute top-6 left-10 map-zone-tag">ZONA AWAL</div>
+                      <div class="absolute bottom-4 left-[44%] map-zone-tag">LEMBAH TANTANGAN</div>
 
-                  <!-- Node Stage Misi -->
-                  ${missions.map((m, idx) => {
-                    const pt = points[idx];
-                    const subj = getSubject(m.subjectId);
-                    const mySubs = AppState.data.submissions.filter(s =>
-                      s.studentId === student.id && s.mode !== 'practice' && s.missionId === m.id
-                    );
-                    const bestSub = mySubs.length > 0
-                      ? mySubs.reduce((a, b) => (b.score > a.score || (b.score === a.score && b.durationSec < a.durationSec)) ? b : a)
-                      : null;
-                    const passed = bestSub && bestSub.score >= kktp;
-                    const isCurrent = idx === firstUndoneIdx;
-                    const starCount = !bestSub ? 0 : bestSub.score >= 90 ? 3 : bestSub.score >= kktp ? 2 : 1;
-                    const starStr = [0, 1, 2].map(i => i < starCount ? '⭐' : '☆').join('');
-                    const nodeBg = passed ? '#10B981' : (bestSub ? '#F59E0B' : subj.bg);
+                      <!-- Base Pulau Hijau Tua di Bawah Setiap Stage -->
+                      ${points.map((pt, i) => `
+                        <div class="map-island-pad absolute -translate-x-1/2 pointer-events-none"
+                          style="left:${pt.x}px; top:${pt.y + 8}px; width:150px; height:52px; background-color:${i % 2 === 0 ? '#86EFAC' : '#FDE68A'};"></div>
+                      `).join('')}
+                      <div class="map-island-pad absolute -translate-x-1/2 pointer-events-none"
+                        style="left:${finishX}px; top:${finishY + 14}px; width:175px; height:60px; background-color:#FCD34D;"></div>
 
-                    return `
-                      <div class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center w-44 z-10" style="left:${pt.x}px; top:${pt.y}px;">
-                        ${isCurrent ? `
-                          <span class="mb-1 px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black border-2 border-slate-900 anim-char-bounce">
-                            MULAI DI SINI!
-                          </span>
-                        ` : ''}
-                        <button onclick="startMissionQuiz('${m.id}')"
-                          class="map-node-btn ${isCurrent ? 'map-node-pulse' : ''} relative w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-full flex flex-col items-center justify-center text-white cursor-pointer"
-                          style="background-color:${nodeBg};"
-                          title="Mainkan ${escapeHtml(m.title)}">
-                          <span class="text-2xl leading-none">${passed ? '🏆' : subj.icon}</span>
-                          <span class="text-[9px] font-black leading-none mt-0.5">S${idx + 1}</span>
-                        </button>
-                        <div class="text-xs leading-none mt-1">${starStr}</div>
-                        <button onclick="startMissionQuiz('${m.id}')"
-                          class="mt-1 px-2.5 py-1 rounded-xl bg-white border-2 border-slate-900 shadow-sm text-center max-w-[165px] cursor-pointer hover:bg-amber-50">
-                          <div class="text-[10px] font-black text-slate-900 truncate">${escapeHtml(m.title)}</div>
-                          <div class="text-[9px] font-bold ${passed ? 'text-emerald-700' : bestSub ? 'text-amber-700' : 'text-slate-500'}">
-                            ${bestSub ? `Skor ${bestSub.score}` : `${m.questionIds.length} Soal`} • ${escapeHtml(subj.name)}
+                      <!-- SVG Jalur Penghubung Horizontal + Koin Penunjuk -->
+                      <svg width="${canvasW}" height="${mapH}" class="absolute inset-0 pointer-events-none" aria-hidden="true">
+                        ${points.map((pt, i) => {
+                          if (i === 0) return '';
+                          const prev = points[i - 1];
+                          const midX = (prev.x + pt.x) / 2;
+                          const isDone = doneIds.has(missions[i - 1].id);
+                          return `
+                            <path d="M ${prev.x} ${prev.y} C ${midX} ${prev.y}, ${midX} ${pt.y}, ${pt.x} ${pt.y}" stroke="#0F172A" stroke-width="14" stroke-linecap="round" fill="none" opacity="0.14" />
+                            <path d="M ${prev.x} ${prev.y} C ${midX} ${prev.y}, ${midX} ${pt.y}, ${pt.x} ${pt.y}" class="${isDone ? 'map-connector-done' : 'map-connector'}" />
+                            <circle cx="${midX}" cy="${(prev.y + pt.y) / 2}" r="7" fill="#FBBF24" stroke="#0F172A" stroke-width="2" />
+                          `;
+                        }).join('')}
+                        ${points.length > 0 ? (() => {
+                          const last = points[points.length - 1];
+                          const midX = (last.x + finishX) / 2;
+                          return `
+                            <path d="M ${last.x} ${last.y} C ${midX} ${last.y}, ${midX} ${finishY}, ${finishX} ${finishY}" stroke="#0F172A" stroke-width="14" stroke-linecap="round" fill="none" opacity="0.14" />
+                            <path d="M ${last.x} ${last.y} C ${midX} ${last.y}, ${midX} ${finishY}, ${finishX} ${finishY}" class="${pct === 100 ? 'map-connector-done' : 'map-connector'}" />
+                          `;
+                        })() : ''}
+                      </svg>
+
+                      <!-- Node Stage Misi -->
+                      ${missions.map((m, idx) => {
+                        const pt = points[idx];
+                        const subj = getSubject(m.subjectId);
+                        const mySubs = AppState.data.submissions.filter(s =>
+                          s.studentId === student.id && s.mode !== 'practice' && s.missionId === m.id
+                        );
+                        const bestSub = mySubs.length > 0
+                          ? mySubs.reduce((a, b) => (b.score > a.score || (b.score === a.score && b.durationSec < a.durationSec)) ? b : a)
+                          : null;
+                        const passed = bestSub && bestSub.score >= kktp;
+                        const isCurrent = idx === firstUndoneIdx;
+                        const starCount = !bestSub ? 0 : bestSub.score >= 90 ? 3 : bestSub.score >= kktp ? 2 : 1;
+                        const starStr = [0, 1, 2].map(i => i < starCount ? '⭐' : '☆').join('');
+                        const nodeBg = passed ? '#10B981' : (bestSub ? '#F59E0B' : subj.bg);
+
+                        return `
+                          <div class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center w-52 z-10" style="left:${pt.x}px; top:${pt.y}px;">
+                            ${isCurrent ? `
+                              <span class="mb-1.5 px-3 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black border-2 border-slate-900 anim-char-bounce shadow-md">
+                                ▶ MULAI STAGE!
+                              </span>
+                            ` : ''}
+                            <button onclick="startMissionQuiz('${m.id}')"
+                              class="map-node-btn ${isCurrent ? 'map-node-pulse' : ''} relative w-20 h-20 sm:w-[86px] sm:h-[86px] rounded-full flex flex-col items-center justify-center text-white cursor-pointer"
+                              style="background-color:${nodeBg};"
+                              title="Mainkan ${escapeHtml(m.title)}">
+                              <span class="text-3xl leading-none">${passed ? '🏆' : subj.icon}</span>
+                              <span class="text-[10px] font-black leading-none mt-1">STAGE ${idx + 1}</span>
+                            </button>
+                            <div class="text-sm leading-none mt-1.5">${starStr}</div>
+                            <button onclick="startMissionQuiz('${m.id}')"
+                              class="mt-1.5 px-3 py-1.5 rounded-2xl bg-white border-2 border-slate-900 border-b-4 shadow-sm text-center max-w-[195px] cursor-pointer hover:bg-amber-50">
+                              <div class="text-[11px] font-black text-slate-900 truncate">${escapeHtml(m.title)}</div>
+                              <div class="text-[10px] font-bold ${passed ? 'text-emerald-700' : bestSub ? 'text-amber-700' : 'text-slate-600'}">
+                                ${bestSub ? `Skor ${bestSub.score}` : `${m.questionIds.length} Soal`} • ${escapeHtml(subj.name)}
+                              </div>
+                            </button>
                           </div>
-                        </button>
-                      </div>
-                    `;
-                  }).join('')}
+                        `;
+                      }).join('')}
 
-                  <!-- Node FINISH / CASTLE -->
-                  <div class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-10" style="left:${finishX}px; top:${finishY}px;">
-                    <div class="w-20 h-20 rounded-full border-4 border-slate-900 border-b-[7px] flex flex-col items-center justify-center shadow-lg ${pct === 100 ? 'bg-amber-400 anim-char-bounce' : 'bg-white'}">
-                      <span class="text-3xl leading-none">${pct === 100 ? '👑' : '🏰'}</span>
-                      <span class="text-[9px] font-black text-slate-900 mt-0.5">FINISH</span>
-                    </div>
-                    <div class="mt-2 px-2.5 py-0.5 rounded-full text-[10px] font-black border-2 border-slate-900 whitespace-nowrap ${pct === 100 ? 'bg-emerald-400 text-slate-950' : 'bg-white text-slate-700'}">
-                      ${pct === 100 ? '🎉 Tuntas Semua!' : `Sisa ${missions.length - doneCount} Stage`}
+                      <!-- Node FINISH / CASTLE -->
+                      <div class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-10" style="left:${finishX}px; top:${finishY}px;">
+                        <div class="w-24 h-24 rounded-full border-4 border-slate-900 border-b-[8px] flex flex-col items-center justify-center shadow-lg ${pct === 100 ? 'bg-amber-400 anim-char-bounce' : 'bg-white'}">
+                          <span class="text-4xl leading-none">${pct === 100 ? '👑' : '🏰'}</span>
+                          <span class="text-[10px] font-black text-slate-900 mt-0.5">FINISH</span>
+                        </div>
+                        <div class="mt-2 px-3 py-1 rounded-full text-[11px] font-black border-2 border-slate-900 whitespace-nowrap ${pct === 100 ? 'bg-emerald-400 text-slate-950' : 'bg-white text-slate-800'}">
+                          ${pct === 100 ? '🎉 Semua Stage Tuntas!' : `Sisa ${missions.length - doneCount} Stage`}
+                        </div>
+                      </div>
                     </div>
                   </div>
+                </div>
+              </div>
+
+              <!-- Bottom Handheld Console Controller Deck -->
+              <div class="console-deck px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="scrollGameMap('quest-hmap-scroll', -300)" class="console-dpad-btn px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer" title="Geser Peta ke Kiri">◀ KIRI</button>
+                  <button type="button" onclick="scrollGameMap('quest-hmap-scroll', 300)" class="console-dpad-btn px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer" title="Geser Peta ke Kanan">KANAN ▶</button>
+                </div>
+                <div class="hidden md:flex items-center gap-1.5 text-[11px] font-extrabold text-slate-300">
+                  <span>🎮</span>
+                  <span>Geser layar atau tekan tombol D-Pad untuk menjelajahi seluruh stage!</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  ${firstUndoneIdx >= 0 ? `
+                    <button type="button" onclick="startMissionQuiz('${missions[firstUndoneIdx].id}')" class="console-action-btn px-4 py-2 rounded-full bg-rose-500 text-white text-xs font-black cursor-pointer">
+                      A • MAIN
+                    </button>
+                  ` : `
+                    <button type="button" onclick="setStudentTab('arena')" class="console-action-btn px-4 py-2 rounded-full bg-amber-400 text-slate-950 text-xs font-black cursor-pointer">
+                      A • RANK
+                    </button>
+                  `}
+                  <button type="button" onclick="setStudentTab('practice')" class="console-action-btn px-3.5 py-2 rounded-full bg-sky-500 text-white text-xs font-black cursor-pointer">
+                    B • LATIHAN
+                  </button>
                 </div>
               </div>
             </div>
@@ -1856,20 +1990,22 @@
           });
       }
 
-      const islandGap = 205;
-      const startX = 115;
+      const islandGap = 240;
+      const startX = 145;
+      const mapH = 470;
+      const yPattern = [175, 295, 165, 285];
       const pts = SUBJECTS.map((s, i) => ({
         x: startX + i * islandGap,
-        y: i % 2 === 0 ? 115 : 210
+        y: yPattern[i % yPattern.length]
       }));
-      const canvasW = Math.max(960, startX + SUBJECTS.length * islandGap + 40);
+      const canvasW = Math.max(1200, startX + SUBJECTS.length * islandGap + 90);
 
       return `
         <div class="space-y-4 animate-pop">
           <!-- Banner World Map -->
-          <div class="card-kawaii p-4 sm:p-5 bg-white border-sky-400 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="card-kawaii p-4 sm:p-5 bg-white border-sky-500 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-center gap-3.5">
-              <div class="w-12 h-12 rounded-2xl bg-sky-500 border-2 border-slate-900 border-b-4 flex items-center justify-center text-2xl shrink-0">
+              <div class="w-14 h-14 rounded-2xl bg-sky-500 border-2 border-slate-900 border-b-4 flex items-center justify-center text-3xl shrink-0">
                 🧭
               </div>
               <div>
@@ -1878,69 +2014,127 @@
                   <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold">Tidak Memengaruhi Rank & Level</span>
                 </div>
                 <h2 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight mt-0.5">Jelajahi 10 Zona Latihan!</h2>
-                <p class="text-xs font-bold text-slate-600">Geser peta laut ke samping dan pilih pulau untuk berlatih santai.</p>
+                <p class="text-xs font-bold text-slate-600">Geser peta laut ke samping lewat tombol konsol atau sentuhan layar.</p>
               </div>
             </div>
-            <div class="flex items-center gap-1.5 self-start sm:self-center">
-              <button type="button" onclick="scrollGameMap('world-hmap-scroll', -260)" class="btn-3d px-3 py-1.5 rounded-xl bg-sky-100 border-sky-500 text-sky-950 text-xs font-black cursor-pointer">◀️</button>
-              <button type="button" onclick="scrollGameMap('world-hmap-scroll', 260)" class="btn-3d px-3 py-1.5 rounded-xl bg-sky-100 border-sky-500 text-sky-950 text-xs font-black cursor-pointer">▶️</button>
-            </div>
+            <span class="px-3 py-1.5 rounded-2xl bg-sky-100 border-2 border-sky-400 text-xs font-black text-sky-950 self-start sm:self-center">
+              🏝️ ${SUBJECTS.length} Pulau Mapel
+            </span>
           </div>
 
-          <!-- HORIZONTAL SCROLLING OCEAN WORLD MAP -->
-          <div class="card-kawaii border-sky-500 overflow-hidden shadow-lg">
-            <div id="world-hmap-scroll" class="hmap-scroll">
-              <div class="world-hmap-canvas relative" style="width:${canvasW}px; height:360px;">
-                <!-- Ornamen Laut & Pulau -->
-                <div class="map-cloud absolute top-4 left-16 text-3xl opacity-80">☁️</div>
-                <div class="map-cloud absolute top-6 left-[420px] text-2xl opacity-75" style="animation-delay:1.1s">☁️</div>
-                <div class="map-cloud absolute top-5 right-32 text-3xl opacity-80" style="animation-delay:2.2s">☁️</div>
-                <div class="map-cloud absolute bottom-6 left-24 text-2xl opacity-85" style="animation-delay:0.8s">⛵</div>
-                <div class="absolute bottom-8 left-[310px] text-2xl opacity-75">🌊</div>
-                <div class="absolute top-14 left-[250px] text-2xl opacity-75">🌴</div>
-                <div class="absolute bottom-7 left-[640px] text-2xl opacity-80">🐳</div>
-                <div class="absolute bottom-10 left-[940px] text-2xl opacity-80">⚓</div>
-                <div class="absolute top-12 left-[760px] text-2xl opacity-75">🏝️</div>
-                <div class="absolute top-14 right-20 text-3xl opacity-85">🧭</div>
-                <div class="absolute bottom-8 right-24 text-2xl opacity-80">💎</div>
+          <!-- CONSOLE GAME FRAME -->
+          <div class="console-shell">
+            <!-- Top Console Bar -->
+            <div class="console-topbar px-4 py-2.5 flex items-center justify-between gap-2 text-white">
+              <div class="flex items-center gap-2">
+                <span class="console-led bg-sky-400"></span>
+                <span class="console-led bg-amber-400"></span>
+                <span class="font-game text-xs sm:text-sm tracking-wide text-sky-300 ml-1">WORLD MAP • 10 PULAU LATIHAN</span>
+              </div>
+              <div class="flex items-center gap-2 text-[10px] sm:text-xs font-black">
+                <span class="px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-sky-300">🏝️ ${SUBJECTS.length} Pulau</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-amber-300">FREE PLAY</span>
+              </div>
+            </div>
 
-                <!-- SVG Jalur Pelayaran Putus-Putus -->
-                <svg width="${canvasW}" height="360" class="absolute inset-0 pointer-events-none" aria-hidden="true">
-                  ${pts.map((pt, i) => {
-                    if (i === 0) return '';
-                    const prev = pts[i - 1];
-                    const midX = (prev.x + pt.x) / 2;
-                    return `<path d="M ${prev.x} ${prev.y} C ${midX} ${prev.y}, ${midX} ${pt.y}, ${pt.x} ${pt.y}" class="map-connector-sea" />`;
-                  }).join('')}
-                </svg>
+            <!-- Inner Ocean Screen -->
+            <div class="p-2 sm:p-3 bg-slate-800">
+              <div class="console-screen">
+                <div id="world-hmap-scroll" class="hmap-scroll">
+                  <div class="world-hmap-canvas relative" style="width:${canvasW}px; height:${mapH}px;">
+                    <!-- Ornamen Laut, Kapal, Pulau & Awan -->
+                    <div class="map-cloud absolute top-5 left-16 text-4xl opacity-85">☁️</div>
+                    <div class="map-cloud absolute top-8 left-[460px] text-3xl opacity-80" style="animation-delay:1s">☁️</div>
+                    <div class="map-cloud absolute top-6 left-[920px] text-4xl opacity-85" style="animation-delay:1.9s">☁️</div>
+                    <div class="map-cloud absolute top-5 left-[1460px] text-3xl opacity-80" style="animation-delay:2.6s">☁️</div>
+                    <div class="map-cloud absolute top-7 right-36 text-4xl opacity-85" style="animation-delay:0.5s">☁️</div>
 
-                <!-- Node 10 Pulau Mapel -->
-                ${SUBJECTS.map((subj, idx) => {
-                  const pt = pts[idx];
-                  const qCount = AppState.data.questions.filter(q => q.subjectId === subj.id).length;
-                  const played = practicedCountMap[subj.id] || 0;
+                    <div class="map-cloud absolute bottom-10 left-24 text-4xl opacity-90" style="animation-delay:0.7s">⛵</div>
+                    <div class="absolute bottom-8 left-[320px] text-3xl opacity-80">🌊</div>
+                    <div class="absolute top-16 left-[270px] text-3xl opacity-85">🌴</div>
+                    <div class="absolute bottom-10 left-[630px] text-4xl opacity-85">🐳</div>
+                    <div class="absolute top-14 left-[760px] text-3xl opacity-85">🏝️</div>
+                    <div class="absolute bottom-9 left-[960px] text-3xl opacity-90">⚓</div>
+                    <div class="absolute top-16 left-[1180px] text-4xl opacity-85">🌋</div>
+                    <div class="absolute bottom-10 left-[1360px] text-3xl opacity-90">🚢</div>
+                    <div class="absolute top-16 left-[1620px] text-3xl opacity-85">🗺️</div>
+                    <div class="absolute bottom-10 left-[1820px] text-3xl opacity-90">🐬</div>
+                    <div class="absolute top-14 right-24 text-4xl opacity-90">🧭</div>
+                    <div class="absolute bottom-9 right-28 text-3xl opacity-90">💎</div>
 
-                  return `
-                    <div class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center w-44 z-10" style="left:${pt.x}px; top:${pt.y}px;">
-                      <button onclick="startPracticeQuiz('${subj.id}')"
-                        class="map-node-btn relative w-16 h-16 sm:w-[74px] sm:h-[74px] rounded-full flex flex-col items-center justify-center text-white cursor-pointer"
-                        style="background-color:${subj.bg};"
-                        title="Latihan ${escapeHtml(subj.name)}">
-                        <span class="text-2xl sm:text-3xl leading-none">${subj.icon}</span>
-                        <span class="text-[9px] font-black leading-none mt-0.5">P${idx + 1}</span>
-                      </button>
-                      <button onclick="startPracticeQuiz('${subj.id}')"
-                        class="mt-2 px-3 py-1.5 rounded-2xl bg-white border-2 border-slate-900 shadow-sm text-center max-w-[165px] cursor-pointer hover:bg-sky-50">
-                        <div class="text-[11px] font-extrabold leading-tight truncate" style="color:${subj.text};">
-                          ${escapeHtml(subj.name)}
+                    <div class="absolute top-5 left-8 map-zone-tag">PELABUHAN AWAL</div>
+                    <div class="absolute bottom-4 left-[40%] map-zone-tag">LAUTAN ILMU</div>
+                    <div class="absolute top-5 right-8 map-zone-tag">KEPULAUAN JUARA</div>
+
+                    <!-- Base Pulau Pasir di Bawah Setiap Node -->
+                    ${pts.map(pt => `
+                      <div class="map-island-pad absolute -translate-x-1/2 pointer-events-none"
+                        style="left:${pt.x}px; top:${pt.y + 8}px; width:155px; height:52px; background-color:#FEF3C7;"></div>
+                    `).join('')}
+
+                    <!-- SVG Jalur Pelayaran Putus-Putus -->
+                    <svg width="${canvasW}" height="${mapH}" class="absolute inset-0 pointer-events-none" aria-hidden="true">
+                      ${pts.map((pt, i) => {
+                        if (i === 0) return '';
+                        const prev = pts[i - 1];
+                        const midX = (prev.x + pt.x) / 2;
+                        return `
+                          <path d="M ${prev.x} ${prev.y} C ${midX} ${prev.y}, ${midX} ${pt.y}, ${pt.x} ${pt.y}" stroke="#0284C7" stroke-width="11" stroke-linecap="round" fill="none" opacity="0.22" />
+                          <path d="M ${prev.x} ${prev.y} C ${midX} ${prev.y}, ${midX} ${pt.y}, ${pt.x} ${pt.y}" class="map-connector-sea" />
+                          <circle cx="${midX}" cy="${(prev.y + pt.y) / 2}" r="6" fill="#FFFFFF" stroke="#0284C7" stroke-width="2" />
+                        `;
+                      }).join('')}
+                    </svg>
+
+                    <!-- Node 10 Pulau Mapel -->
+                    ${SUBJECTS.map((subj, idx) => {
+                      const pt = pts[idx];
+                      const qCount = AppState.data.questions.filter(q => q.subjectId === subj.id).length;
+                      const played = practicedCountMap[subj.id] || 0;
+
+                      return `
+                        <div class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center w-52 z-10" style="left:${pt.x}px; top:${pt.y}px;">
+                          <button onclick="startPracticeQuiz('${subj.id}')"
+                            class="map-node-btn relative w-20 h-20 sm:w-[86px] sm:h-[86px] rounded-full flex flex-col items-center justify-center text-white cursor-pointer"
+                            style="background-color:${subj.bg};"
+                            title="Latihan ${escapeHtml(subj.name)}">
+                            <span class="text-3xl leading-none">${subj.icon}</span>
+                            <span class="text-[10px] font-black leading-none mt-1">PULAU ${idx + 1}</span>
+                          </button>
+                          <button onclick="startPracticeQuiz('${subj.id}')"
+                            class="mt-2 px-3 py-1.5 rounded-2xl bg-white border-2 border-slate-900 border-b-4 shadow-sm text-center max-w-[185px] cursor-pointer hover:bg-sky-50">
+                            <div class="text-[11px] font-extrabold leading-tight truncate" style="color:${subj.text};">
+                              ${escapeHtml(subj.name)}
+                            </div>
+                            <div class="text-[10px] font-bold text-slate-600 mt-0.5">
+                              ${qCount} Soal ${played > 0 ? `• ✓ ${played}x` : ''}
+                            </div>
+                          </button>
                         </div>
-                        <div class="text-[9px] font-bold text-slate-500 mt-0.5">
-                          ${qCount} Soal ${played > 0 ? `• ✓ ${played}x` : ''}
-                        </div>
-                      </button>
-                    </div>
-                  `;
-                }).join('')}
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bottom Handheld Console Controller Deck -->
+            <div class="console-deck px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="scrollGameMap('world-hmap-scroll', -300)" class="console-dpad-btn px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer">◀ KIRI</button>
+                <button type="button" onclick="scrollGameMap('world-hmap-scroll', 300)" class="console-dpad-btn px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer">KANAN ▶</button>
+              </div>
+              <div class="hidden md:flex items-center gap-1.5 text-[11px] font-extrabold text-slate-300">
+                <span>⛵</span>
+                <span>Pilih pulau mana saja untuk latihan bebas tanpa memengaruhi Rank!</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="setStudentTab('missions')" class="console-action-btn px-4 py-2 rounded-full bg-emerald-500 text-white text-xs font-black cursor-pointer">
+                  A • MISI
+                </button>
+                <button type="button" onclick="setStudentTab('arena')" class="console-action-btn px-3.5 py-2 rounded-full bg-amber-400 text-slate-950 text-xs font-black cursor-pointer">
+                  B • RANK
+                </button>
               </div>
             </div>
           </div>
