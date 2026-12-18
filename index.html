@@ -335,23 +335,36 @@
       color: #2B1D0E;
       box-shadow: 0 8px 18px -6px rgba(15, 23, 42, 0.45), inset 0 2px 0 #FFFFFF;
     }
-    .rpg-missions-bg {
+    .rpg-missions-shell {
+      background-color: #7EC8F2;
+    }
+    .rpg-practice-shell {
+      background-color: #3BB3E8;
+    }
+    .rpg-missions-bg-canvas {
       background-color: #7EC8F2;
       background-image:
         url('./bg-missions.jpg'),
         linear-gradient(180deg, #5BB4EB 0%, #B8E6FA 42%, #8CD463 43%, #5FAF3F 100%);
-      background-size: cover;
-      background-position: center bottom;
-      background-repeat: no-repeat;
+      background-size: auto 100%;
+      background-position: left bottom;
+      background-repeat: repeat-x;
     }
-    .rpg-practice-bg {
+    .rpg-practice-bg-canvas {
       background-color: #3BB3E8;
       background-image:
         url('./bg-practice.jpg'),
         linear-gradient(180deg, #5BB4EB 0%, #A9E4FA 36%, #2BA4E0 37%, #0E6BA8 100%);
-      background-size: cover;
-      background-position: center bottom;
-      background-repeat: no-repeat;
+      background-size: auto 100%;
+      background-position: left bottom;
+      background-repeat: repeat-x;
+    }
+    .hmap-scroll {
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: contain;
+      touch-action: pan-x;
     }
     .rpg-medallion {
       border: 4px solid #F3D17A;
@@ -1811,7 +1824,7 @@
       const finishYSvg = Math.round((finishY / 100) * svgH);
 
       return `
-        <div class="fullmap-viewport rpg-missions-bg animate-pop">
+        <div class="fullmap-viewport rpg-missions-shell animate-pop">
           <!-- FLOATING PARCHMENT HUD TOP BAR INSIDE MAP -->
           <div class="absolute top-2.5 inset-x-2.5 sm:top-3 sm:inset-x-4 z-30 flex items-start justify-between gap-2 pointer-events-none">
             <!-- Left Parchment Card: Title & Progress -->
@@ -1866,7 +1879,7 @@
           </div>
 
           ${missions.length === 0 ? `
-            <div class="w-full h-full flex flex-col items-center justify-center text-center px-6 space-y-2">
+            <div class="w-full h-full rpg-missions-bg-canvas flex flex-col items-center justify-center text-center px-6 space-y-2" style="background-size:cover; background-position:center bottom;">
               <div class="parchment-hud rounded-3xl p-6 max-w-sm space-y-2">
                 <div class="text-5xl">🧭</div>
                 <div class="text-base font-bold text-amber-950">Belum ada misi PR di peta</div>
@@ -1874,9 +1887,9 @@
               </div>
             </div>
           ` : `
-            <!-- FULL-SCREEN SCROLLABLE FANTASY MAP CANVAS -->
+            <!-- FULL-SCREEN SCROLLABLE FANTASY MAP CANVAS (Gambar + Icon Menyatu) -->
             <div id="quest-hmap-scroll" class="hmap-scroll w-full h-full">
-              <div class="relative h-full" style="width:${canvasW}px;">
+              <div class="relative h-full min-w-full rpg-missions-bg-canvas" style="width:${canvasW}px;">
                 <!-- SVG Gold Coin Trail Connecting Medallions -->
                 <svg viewBox="0 0 ${canvasW} ${svgH}" preserveAspectRatio="none" class="w-full h-full absolute inset-0 pointer-events-none" aria-hidden="true">
                   ${points.map((pt, i) => {
@@ -2006,7 +2019,7 @@
       const canvasW = Math.max(window.innerWidth || 1280, startX + SUBJECTS.length * islandGap + 140);
 
       return `
-        <div class="fullmap-viewport rpg-practice-bg animate-pop">
+        <div class="fullmap-viewport rpg-practice-shell animate-pop">
           <!-- FLOATING PARCHMENT HUD TOP BAR -->
           <div class="absolute top-2.5 inset-x-2.5 sm:top-3 sm:inset-x-4 z-30 flex items-start justify-between gap-2 pointer-events-none">
             <div class="parchment-hud pointer-events-auto rounded-2xl px-2.5 py-1.5 sm:px-3.5 sm:py-2 flex items-center gap-2 sm:gap-3">
@@ -2026,9 +2039,9 @@
             </div>
           </div>
 
-          <!-- FULL-SCREEN SCROLLABLE OCEAN ARCHIPELAGO -->
+          <!-- FULL-SCREEN SCROLLABLE OCEAN ARCHIPELAGO (Gambar + Icon Menyatu) -->
           <div id="world-hmap-scroll" class="hmap-scroll w-full h-full">
-            <div class="relative h-full" style="width:${canvasW}px;">
+            <div class="relative h-full min-w-full rpg-practice-bg-canvas" style="width:${canvasW}px;">
               <!-- SVG Dashed Sea Route -->
               <svg viewBox="0 0 ${canvasW} ${svgH}" preserveAspectRatio="none" class="w-full h-full absolute inset-0 pointer-events-none" aria-hidden="true">
                 ${pts.map((pt, i) => {
